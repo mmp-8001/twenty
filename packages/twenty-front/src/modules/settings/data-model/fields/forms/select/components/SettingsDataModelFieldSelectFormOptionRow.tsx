@@ -220,7 +220,7 @@ export const SettingsDataModelFieldSelectFormOptionRow = ({
             }
           />
         </StyledLightIconButtonContainer>
-        <DropdownContent side="right" align="start">
+        <DropdownContent side="inline-end" align="start">
           <Dropdown.Page id="root">
             <Dropdown.Section>
               {isInactive && isDefined(onActivate) && (
