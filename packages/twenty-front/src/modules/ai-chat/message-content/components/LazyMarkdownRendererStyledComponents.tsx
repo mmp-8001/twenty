@@ -127,9 +127,16 @@ export const StyledMarkdownContainer = styled.div<{
   :not(pre) > code {
     background-color: ${themeCssVariables.background.transparent.light};
     border-radius: ${themeCssVariables.border.radius.sm};
+    direction: ltr;
     font-family: ${themeCssVariables.code.font.family}, monospace;
     font-size: 0.9em;
     padding: ${themeCssVariables.spacing[0]} ${themeCssVariables.spacing[1]};
+    unicode-bidi: isolate;
+  }
+
+  pre {
+    direction: ltr;
+    text-align: left;
   }
 
   .markdown-code-outer-container {
