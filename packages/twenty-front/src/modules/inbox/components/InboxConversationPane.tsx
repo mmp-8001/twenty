@@ -2,6 +2,7 @@ import { useLingui } from '@lingui/react/macro';
 import { styled } from '@linaria/react';
 import { motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import { type ReactNode } from 'react';
+import { getLocaleTextDirection } from 'twenty-shared/translations';
 import { ANIMATION } from 'twenty-ui/theme';
 
 const StyledPane = styled(motion.div)`
@@ -30,10 +31,12 @@ export const InboxConversationPane = ({
   children,
   isSplitView,
 }: InboxConversationPaneProps) => {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const isPresent = useIsPresent();
   const shouldReduceMotion = useReducedMotion();
   const shouldAnimate = isSplitView && !shouldReduceMotion;
+  const offscreenX =
+    getLocaleTextDirection(i18n.locale) === 'rtl' ? '-100%' : '100%';
 
   return (
     <StyledPane
@@ -42,9 +45,9 @@ export const InboxConversationPane = ({
       aria-label={t`Conversation`}
       aria-hidden={!isPresent}
       inert={!isPresent || undefined}
-      initial={{ x: shouldAnimate ? '100%' : 0 }}
+      initial={{ x: shouldAnimate ? offscreenX : 0 }}
       animate={{ x: 0 }}
-      exit={{ x: shouldAnimate ? '100%' : 0 }}
+      exit={{ x: shouldAnimate ? offscreenX : 0 }}
       transition={{
         duration: shouldAnimate ? ANIMATION.duration.normal : 0,
         ease: 'easeInOut',
