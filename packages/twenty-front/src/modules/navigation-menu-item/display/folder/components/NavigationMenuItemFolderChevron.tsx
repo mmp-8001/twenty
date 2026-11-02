@@ -26,6 +26,7 @@ export const NavigationMenuItemFolderChevron = ({
   return (
     <StyledContainer isOpen={isOpen} aria-hidden>
       <IconChevronRight
+        className={isOpen ? undefined : 'rtl-mirror'}
         size={theme.icon.size.sm}
         stroke={theme.icon.stroke.sm}
         color={themeCssVariables.font.color.tertiary}
