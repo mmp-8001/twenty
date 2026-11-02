@@ -76,7 +76,7 @@ const StyledOptionInputContainer = styled.div`
 const StyledIconGripVerticalContainer = styled.span<{ isHidden: boolean }>`
   align-items: center;
   display: flex;
-  margin-right: 3px;
+  margin-inline-end: 3px;
   visibility: ${({ isHidden }) => (isHidden ? 'hidden' : 'visible')};
 `;
 
@@ -89,7 +89,7 @@ const StyledDescriptionIcon = styled(IconInfoCircle)`
 const StyledLightIconButtonContainer = styled.span`
   align-items: center;
   display: flex;
-  margin-left: ${themeCssVariables.spacing[2]};
+  margin-inline-start: ${themeCssVariables.spacing[2]};
 `;
 
 export const SettingsDataModelFieldSelectFormOptionRow = ({

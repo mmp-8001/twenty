@@ -56,7 +56,7 @@ const StyledSwitcher = styled.div<{
 const StyledUnreadBadge = styled.span`
   pointer-events: none;
   position: absolute;
-  right: calc(-1 * ${themeCssVariables.spacing['1.5']});
+  inset-inline-end: calc(-1 * ${themeCssVariables.spacing['1.5']});
   top: calc(-1 * ${themeCssVariables.spacing['1.5']});
 `;
 
