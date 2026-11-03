@@ -9,7 +9,7 @@ import { dateLocaleState } from '@/localization/states/dateLocaleState';
 
 export const useFormatAiChatThreadDate = () => {
   const { t } = useLingui();
-  const { timeZone, dateFormat, timeFormat } = useDateTimeFormat();
+  const { timeZone, dateFormat, timeFormat, calendar } = useDateTimeFormat();
   const { localeCatalog } = useAtomStateValue(dateLocaleState);
 
   const isTodayInTimeZone = (date: Date) =>
@@ -27,6 +27,7 @@ export const useFormatAiChatThreadDate = () => {
           timeZone,
           dateFormat,
           localeCatalog,
+          calendar,
         });
 
   const formatAiChatThreadDateTime = (date: Date) => {
@@ -42,6 +43,7 @@ export const useFormatAiChatThreadDate = () => {
       dateFormat,
       timeFormat,
       localeCatalog,
+      calendar,
     });
   };
 
