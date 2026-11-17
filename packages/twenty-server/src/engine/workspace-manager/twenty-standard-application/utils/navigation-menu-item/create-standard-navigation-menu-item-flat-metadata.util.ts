@@ -89,6 +89,7 @@ export const createStandardNavigationMenuItemFlatMetadata = ({
     builtInSectionKey: null,
     visibleItemLimit: null,
     icon: null,
+    visibleToRoleUniversalIdentifiers: null,
     color:
       STANDARD_NAVIGATION_MENU_ITEM_DEFAULT_COLORS[navigationMenuItemName] ??
       null,

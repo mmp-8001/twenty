@@ -15,6 +15,7 @@ import { computeRecipientsWhoLostAccess } from 'src/engine/subscriptions/metadat
 import { enrichFieldMetadataEventRecord } from 'src/engine/subscriptions/metadata-event/utils/enrich-field-metadata-event-record.util';
 import { filterMorphRelationDuplicateFieldMetadataEvents } from 'src/engine/subscriptions/metadata-event/utils/filter-morph-relation-duplicate-field-metadata-events.util';
 import { getRequiredPermissionFlagForBroadcastEntityName } from 'src/engine/subscriptions/constants/required-permission-flag-by-broadcast-entity-name.constant';
+import { splitNavigationMenuItemEventByAudience } from 'src/engine/subscriptions/metadata-event/utils/split-navigation-menu-item-event-by-audience.util';
 import { pickBroadcastEventProperties } from 'src/engine/subscriptions/utils/pick-broadcast-event-properties.util';
 import { type WorkspaceBroadcastEvent } from 'src/engine/subscriptions/workspace-event-broadcaster/types/workspace-broadcast-event.type';
 import { WorkspaceEventBroadcaster } from 'src/engine/subscriptions/workspace-event-broadcaster/workspace-event-broadcaster.service';
@@ -114,10 +115,6 @@ const resolveRecipientUserWorkspaceIds = ({
   switch (metadataName) {
     case 'view':
       return isDefined(record) ? getViewRecipientUserWorkspaceIds(record) : [];
-    case 'navigationMenuItem':
-      return isNonEmptyString(record?.userWorkspaceId)
-        ? [record.userWorkspaceId]
-        : undefined;
     case 'workflow':
       return isDefined(record)
         ? getWorkflowRecipientUserWorkspaceIds(record)
@@ -168,10 +165,8 @@ export class MetadataEventPublisher {
     const recipientParentFlatEntityMaps =
       await this.loadRecipientParentFlatEntityMaps(enrichedBatch);
 
-    await this.workspaceEventBroadcaster.broadcast({
-      workspaceId: enrichedBatch.workspaceId,
-      updatedCollectionHash: enrichedBatch.updatedCollectionHash,
-      events: enrichedBatch.events.flatMap((event) => {
+    const events = enrichedBatch.events.flatMap(
+      (event): WorkspaceBroadcastEvent[] => {
         const properties = pickBroadcastEventProperties({
           entityName: event.metadataName,
           properties: event.properties as Record<string, unknown>,
@@ -221,8 +216,51 @@ export class MetadataEventPublisher {
             requiredPermissionFlag,
           },
         ];
-      }),
+      },
+    );
+
+    const roleAssignments =
+      enrichedBatch.metadataName === 'navigationMenuItem'
+        ? await this.resolveRoleAssignments(enrichedBatch.workspaceId)
+        : undefined;
+
+    await this.workspaceEventBroadcaster.broadcast({
+      workspaceId: enrichedBatch.workspaceId,
+      updatedCollectionHash: enrichedBatch.updatedCollectionHash,
+      events: isDefined(roleAssignments)
+        ? events.flatMap((event) =>
+            splitNavigationMenuItemEventByAudience(event, roleAssignments),
+          )
+        : events,
     });
+  }
+
+  private async resolveRoleAssignments(workspaceId: string) {
+    const { flatRoleTargetMaps, flatRoleMaps } =
+      await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
+        { workspaceId, flatMapsKeys: ['flatRoleTargetMaps', 'flatRoleMaps'] },
+      );
+
+    return Object.values(flatRoleTargetMaps.byUniversalIdentifier).flatMap(
+      (roleTarget) => {
+        const roleUniversalIdentifier = isDefined(roleTarget)
+          ? findFlatEntityByIdInFlatEntityMaps({
+              flatEntityMaps: flatRoleMaps,
+              flatEntityId: roleTarget.roleId,
+            })?.universalIdentifier
+          : undefined;
+
+        return isNonEmptyString(roleTarget?.userWorkspaceId) &&
+          isNonEmptyString(roleUniversalIdentifier)
+          ? [
+              {
+                userWorkspaceId: roleTarget.userWorkspaceId,
+                roleUniversalIdentifier,
+              },
+            ]
+          : [];
+      },
+    );
   }
 
   private async loadRecipientParentFlatEntityMaps({

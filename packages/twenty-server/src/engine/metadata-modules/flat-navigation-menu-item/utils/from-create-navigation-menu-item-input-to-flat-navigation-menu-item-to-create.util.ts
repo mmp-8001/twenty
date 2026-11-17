@@ -118,6 +118,7 @@ export const fromCreateNavigationMenuItemInputToFlatNavigationMenuItemToCreate =
       visibleItemLimit: createNavigationMenuItemInput.visibleItemLimit ?? null,
       icon: createNavigationMenuItemInput.icon ?? null,
       color: createNavigationMenuItemInput.color ?? null,
+      visibleToRoleUniversalIdentifiers: null,
       position,
       workspaceId,
       applicationId: flatApplication.id,
