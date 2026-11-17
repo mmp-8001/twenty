@@ -307,6 +307,7 @@ import { AddViewFieldIsCanonicalFastInstanceCommand } from 'src/database/command
 import { AddIsInternalImportEnabledToWorkspaceSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-59/2-59-instance-command-slow-1794588217126-add-is-internal-import-enabled-to-workspace';
 import { BackfillFieldMetadataOptionRowsFromStoredOptionsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-59/2-59-instance-command-fast-1794590652080-backfill-field-metadata-option-rows-from-stored-options';
 import { AddViewFieldRelationTargetFieldMetadataIdFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-59/2-59-instance-command-fast-1794606690417-add-view-field-relation-target-field-metadata-id';
+import { AddNavigationMenuItemVisibleToRoleUniversalIdentifiersFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-59/2-59-instance-command-fast-1794841896840-add-navigation-menu-item-visible-to-role-universal-identifiers';
 import { RenameNavigationMenuItemFolderIdToParentIdFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-60/2-60-instance-command-fast-1794839679151-rename-navigation-menu-item-folder-id-to-parent-id';
 import { AddTabAndSectionNavigationMenuItemsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-60/2-60-instance-command-fast-1794921429000-add-tab-and-section-navigation-menu-items';
 import { AddIsSystemSideEffectToRoleAndRoleTargetFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-60/2-60-instance-command-fast-1794922746000-add-is-system-side-effect-to-role-and-role-target';
@@ -650,6 +651,7 @@ export const INSTANCE_COMMANDS = [
   AddIsInternalImportEnabledToWorkspaceSlowInstanceCommand,
   BackfillFieldMetadataOptionRowsFromStoredOptionsFastInstanceCommand,
   AddViewFieldRelationTargetFieldMetadataIdFastInstanceCommand,
+  AddNavigationMenuItemVisibleToRoleUniversalIdentifiersFastInstanceCommand,
   RenameNavigationMenuItemFolderIdToParentIdFastInstanceCommand,
   AddTabAndSectionNavigationMenuItemsFastInstanceCommand,
   AddIsSystemSideEffectToRoleAndRoleTargetFastInstanceCommand,

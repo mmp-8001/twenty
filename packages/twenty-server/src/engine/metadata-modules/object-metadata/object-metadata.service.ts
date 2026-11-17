@@ -714,6 +714,7 @@ export class ObjectMetadataService {
       builtInSectionKey: null,
       icon: null,
       color: null,
+      visibleToRoleUniversalIdentifiers: null,
       position: nextPosition,
       workspaceId,
       applicationId: workspaceCustomApplicationId,

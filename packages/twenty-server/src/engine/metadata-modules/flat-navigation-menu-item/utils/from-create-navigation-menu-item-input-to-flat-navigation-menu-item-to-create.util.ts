@@ -117,6 +117,7 @@ export const fromCreateNavigationMenuItemInputToFlatNavigationMenuItemToCreate =
         createNavigationMenuItemInput.builtInSectionKey ?? null,
       icon: createNavigationMenuItemInput.icon ?? null,
       color: createNavigationMenuItemInput.color ?? null,
+      visibleToRoleUniversalIdentifiers: null,
       position,
       workspaceId,
       applicationId: flatApplication.id,

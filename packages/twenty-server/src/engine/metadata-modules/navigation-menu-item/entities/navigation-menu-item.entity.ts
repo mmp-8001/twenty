@@ -19,6 +19,7 @@ import {
 import { ADD_AGENT_CHAT_CHANNEL_NAVIGATION_MENU_ITEM_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-51/add-agent-chat-channel-navigation-menu-item-upgrade-command-name.constant';
 import { ADD_NATIVE_PAGE_NAVIGATION_MENU_ITEM_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-56/add-native-page-navigation-menu-item-upgrade-command-name.constant';
 import { ADD_WORKFLOW_AND_AGENT_NAVIGATION_MENU_ITEMS_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-58/add-workflow-and-agent-navigation-menu-items-upgrade-command-name.constant';
+import { ADD_NAVIGATION_MENU_ITEM_VISIBLE_TO_ROLE_UNIVERSAL_IDENTIFIERS_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-59/add-navigation-menu-item-visible-to-role-universal-identifiers-upgrade-command-name.constant';
 import { RENAME_NAVIGATION_MENU_ITEM_FOLDER_ID_TO_PARENT_ID_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-60/rename-navigation-menu-item-folder-id-to-parent-id-upgrade-command-name.constant';
 import { ADD_NAVIGATION_MENU_ITEM_BUILT_IN_SECTION_KEY_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-61/add-navigation-menu-item-built-in-section-key-upgrade-command-name.constant';
 import { ADD_NAVIGATION_MENU_ITEM_OVERRIDABLE_ENTITY_UPGRADE_COMMAND_NAME } from 'src/database/commands/upgrade-version-command/2-61/add-navigation-menu-item-overridable-entity-upgrade-command-name.constant';
@@ -151,6 +152,14 @@ export class NavigationMenuItemEntity
 
   @Column({ nullable: true, type: 'text' })
   color: string | null;
+
+  // Sidebar visibility only, not access: null shows the item to every role.
+  @WasIntroducedInUpgrade({
+    upgradeCommandName:
+      ADD_NAVIGATION_MENU_ITEM_VISIBLE_TO_ROLE_UNIVERSAL_IDENTIFIERS_UPGRADE_COMMAND_NAME,
+  })
+  @Column({ nullable: true, type: 'jsonb' })
+  visibleToRoleUniversalIdentifiers: string[] | null;
 
   @ManyToOne(() => NavigationMenuItemEntity, {
     onDelete: 'CASCADE',

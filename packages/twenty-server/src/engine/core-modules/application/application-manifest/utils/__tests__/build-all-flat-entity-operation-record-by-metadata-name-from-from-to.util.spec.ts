@@ -126,6 +126,7 @@ const NAVIGATION_MENU_ITEM: FlatNavigationMenuItem = {
   builtInSectionKey: null,
   icon: null,
   color: null,
+  visibleToRoleUniversalIdentifiers: null,
   parentId: null,
   parentUniversalIdentifier: null,
   pageLayoutId: null,
