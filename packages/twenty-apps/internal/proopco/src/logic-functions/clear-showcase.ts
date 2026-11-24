@@ -10,14 +10,13 @@ import { resolveShowcaseCaller } from 'src/logic-functions/utils/showcase/showca
 
 export const handleClearShowcase = (routePayload: RoutePayload<unknown>) =>
   withRefusals(async () => {
-    const { client, metadata } = applicationClients();
+    const { client } = applicationClients();
 
     await resolveShowcaseCaller(client, routePayload);
 
     return new Response(
       await clearShowcase({
         client: rateLimitedClient(client),
-        metadata,
         now: new Date(),
       }),
     );

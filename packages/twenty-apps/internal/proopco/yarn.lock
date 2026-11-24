@@ -1451,9 +1451,9 @@ __metadata:
     oxlint: "npm:^0.16.0"
     react: "npm:^19.2.0"
     react-dom: "npm:^19.2.0"
-    twenty-client-sdk: "npm:2.57.0"
-    twenty-sdk: "npm:2.57.0"
-    twenty-ui: "npm:2.58.0"
+    twenty-client-sdk: "portal:../../../twenty-client-sdk"
+    twenty-sdk: "portal:../../../twenty-sdk"
+    twenty-ui: "portal:../../../twenty-ui"
     typescript: "npm:^5.9.3"
     vite-tsconfig-paths: "npm:^4.2.1"
     vitest: "npm:^4.1.12"
@@ -1713,37 +1713,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"twenty-client-sdk@npm:2.57.0":
-  version: 2.57.0
-  resolution: "twenty-client-sdk@npm:2.57.0"
+"twenty-client-sdk@portal:../../../twenty-client-sdk::locator=proopco%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "twenty-client-sdk@portal:../../../twenty-client-sdk::locator=proopco%40workspace%3A."
   dependencies:
     "@genql/runtime": "npm:^2.10.0"
     esbuild: "npm:^0.28.1"
     graphql: "npm:^16.8.1"
     lodash: "npm:^4.17.21"
     prettier: "npm:^3.8.3"
-  checksum: 10c0/becff40550ee933466889bcbc833f0bae685b4c11479405f8499210fcf8517c7b75df7e76e8331173bc5dce3335d86247ba670f92b537969935a5bb3bdb3d4f6
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"twenty-sdk@npm:2.57.0":
-  version: 2.57.0
-  resolution: "twenty-sdk@npm:2.57.0"
+"twenty-sdk@portal:../../../twenty-sdk::locator=proopco%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "twenty-sdk@portal:../../../twenty-sdk::locator=proopco%40workspace%3A."
   dependencies:
     "@sniptt/guards": "npm:^0.2.0"
     esbuild: "npm:^0.28.1"
     preact: "npm:^11.0.0"
     react: "npm:^19.2.0"
     react-dom: "npm:^19.2.0"
-    twenty-client-sdk: "npm:2.57.0"
+    twenty-client-sdk: "workspace:*"
     uuid: "npm:^13.0.2"
-  checksum: 10c0/e7993ab3e8de72bbb65f0b50efd50829d0936b5228e548e3d8cb7da6443e456e590c8574847434d0dd142bef09c64251ba2f5707fb495563bf9759fa73e4afed
   languageName: node
-  linkType: hard
+  linkType: soft
 
-"twenty-ui@npm:2.58.0":
-  version: 2.58.0
-  resolution: "twenty-ui@npm:2.58.0"
+"twenty-ui@portal:../../../twenty-ui::locator=proopco%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "twenty-ui@portal:../../../twenty-ui::locator=proopco%40workspace%3A."
   dependencies:
     "@base-ui/react": "npm:^1.9.0"
     "@base-ui/utils": "npm:0.5.0"
@@ -1763,9 +1761,8 @@ __metadata:
       optional: true
     monaco-editor:
       optional: true
-  checksum: 10c0/dfdbc11d2917c78f9a1e379c8568e51e9677c90bfcdefe06e0d540d0e145ff966a70ad82974202e939b034c5103d7f929a3b9e8c0d72433a16f27395f27d1b27
   languageName: node
-  linkType: hard
+  linkType: soft
 
 "type-fest@npm:^4.10.1":
   version: 4.41.0

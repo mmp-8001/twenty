@@ -21,7 +21,7 @@ export const runSweeper = async (
   client: RecordsClient = new CoreApiClient({ runAs: 'application' }),
 ) => {
   const metadata = new MetadataApiClient({ runAs: 'application' });
-  const plan = await loadEligibilityPlan(client, metadata);
+  const plan = await loadEligibilityPlan(client);
 
   return {
     closedDeals: await closeExpiredDeals(client, plan, now),

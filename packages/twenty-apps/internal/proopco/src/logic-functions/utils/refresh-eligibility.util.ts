@@ -5,10 +5,6 @@ import {
   recomputeAllEligibility,
 } from 'src/logic-functions/utils/eligibility.util';
 import {
-  readSegmentRule,
-  type MetadataClient,
-} from 'src/logic-functions/utils/read-segment-rule.util';
-import {
   listRecords,
   updateRecord,
   type RecordsClient,
@@ -44,44 +40,12 @@ export const refreshCampaignStatuses = async (
   return changed;
 };
 
-// An invalid rule is reported on the Segment and grants nothing; it is never repaired silently.
-export const validateSegments = async (
-  client: RecordsClient,
-  metadata: MetadataClient,
-): Promise<number> => {
-  const segments = await listRecords<{
-    id: string;
-    viewId: string | null;
-    validationError: string | null;
-  }>(client, 'segments', {}, { viewId: true, validationError: true });
-  let changed = 0;
-
-  for (const segment of segments) {
-    const rule = segment.viewId
-      ? await readSegmentRule(metadata, segment.viewId)
-      : ({ isValid: false, error: 'Choose a view for this segment' } as const);
-    const validationError = rule.isValid ? null : rule.error;
-
-    if ((segment.validationError || null) !== validationError) {
-      await updateRecord(client, 'Segment', segment.id, { validationError });
-      changed += 1;
-    }
-  }
-
-  return changed;
-};
-
-export const runEligibilityRefresh = async (
-  now: Date,
-  client: RecordsClient,
-  metadata: MetadataClient,
-) => {
+export const runEligibilityRefresh = async (now: Date, client: RecordsClient) => {
   const campaignsChanged = await refreshCampaignStatuses(client, now);
-  const segmentsChanged = await validateSegments(client, metadata);
-  const plan = await loadEligibilityPlan(client, metadata);
+  const plan = await loadEligibilityPlan(client);
   const contactsChanged = await recomputeAllEligibility(client, plan);
 
-  return { campaignsChanged, segmentsChanged, contactsChanged };
+  return { campaignsChanged, contactsChanged };
 };
 
 export const endCampaignNow = async (

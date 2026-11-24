@@ -1,4 +1,3 @@
-import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 
 import { SWEEPER_BATCH_SIZE } from 'src/constants/platform-events.constant';
 import {
@@ -62,7 +61,7 @@ export const reconcileClaims = async (
     return 0;
   }
 
-  const plan = await loadEligibilityPlan(client, new MetadataApiClient({ runAs: 'application' }));
+  const plan = await loadEligibilityPlan(client);
   let released = 0;
 
   for (const { id, ownerId } of orphans) {

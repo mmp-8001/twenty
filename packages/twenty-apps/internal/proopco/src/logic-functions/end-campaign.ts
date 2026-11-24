@@ -38,13 +38,13 @@ export const handleEndCampaign = async (routePayload: RoutePayload<unknown>) => 
     return failure(400, 'campaignId is required');
   }
 
-  const { client, metadata } = applicationClients();
+  const { client } = applicationClients();
 
   try {
     const now = new Date();
 
     await endCampaignNow(client, campaignId, now);
-    await runEligibilityRefresh(now, client, metadata);
+    await runEligibilityRefresh(now, client);
   } catch (error) {
     return failure(404, error instanceof Error ? error.message : 'Campaign not found');
   }

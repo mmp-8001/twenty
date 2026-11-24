@@ -118,7 +118,7 @@ describe('Supervisor (AS1)', () => {
     expect(await listRecords(client, 'discountCodes', { code: { eq: 'NOPE' } }, {})).toEqual([]);
   });
 
-  it('creates and edits campaigns and segments but never writes the app-owned status', async () => {
+  it('creates and edits campaigns and their contact lists but never writes the app-owned status', async () => {
     const created = await createCampaignAs(supervisorToken, {});
     const campaign = created.data?.createCampaign as { id: string } | undefined;
 
@@ -142,17 +142,17 @@ describe('Supervisor (AS1)', () => {
 
     expect(statusWrite.errors?.length).toBeGreaterThan(0);
 
-    const segment = await graphqlAs(
+    const listed = await graphqlAs(
       supervisorToken,
-      `mutation ($data: SegmentCreateInput!) { createSegment(data: $data) { id } }`,
-      { data: { name: `test ${randomUUID()}` } },
+      `mutation ($data: CampaignContactCreateInput!) { createCampaignContact(data: $data) { id } }`,
+      { data: { campaignId: campaign!.id } },
     );
 
-    expect(segment.errors).toBeUndefined();
+    expect(listed.errors).toBeUndefined();
     await softDelete(
       client,
-      'Segment',
-      (segment.data?.createSegment as { id: string }).id,
+      'CampaignContact',
+      (listed.data?.createCampaignContact as { id: string }).id,
     );
   });
 

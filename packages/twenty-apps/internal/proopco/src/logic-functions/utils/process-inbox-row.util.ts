@@ -1,4 +1,3 @@
-import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 
 import {
   MAX_ATTEMPTS,
@@ -35,7 +34,7 @@ const EVENT_HANDLERS: Partial<Record<PlatformEventType, EventHandler>> = {
 
     await recomputeContactEligibility(
       client,
-      await loadEligibilityPlan(client, new MetadataApiClient({ runAs: 'application' })),
+      await loadEligibilityPlan(client),
       personId,
     );
 

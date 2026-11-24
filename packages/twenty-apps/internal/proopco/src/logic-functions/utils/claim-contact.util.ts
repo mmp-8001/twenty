@@ -1,5 +1,4 @@
 import { isDefined } from 'twenty-sdk/utils';
-import { type MetadataApiClient } from 'twenty-client-sdk/metadata';
 
 import { DAY_MS, AWAITING_FIRST_CALL_DAYS } from 'src/constants/time.constant';
 import { type AgentActor } from 'src/logic-functions/utils/agent-actor.util';
@@ -44,27 +43,14 @@ export type ClaimResult = {
 };
 
 // Earliest startsAt among the agent's Active campaigns that match the contact; ties go to the older campaign.
-const pickSourceCampaign = async (
-  client: RecordsClient,
+const pickSourceCampaign = (
   plan: EligibilityPlan,
   memberId: string,
   personId: string,
 ) => {
-  const candidates = [];
-
-  for (const entry of plan.filter(({ memberIds }) => memberIds.includes(memberId))) {
-    const matches = await listRecords<{ id: string }>(
-      client,
-      'people',
-      { and: [{ id: { eq: personId } }, { or: entry.segmentFilters }] },
-      {},
-      1,
-    );
-
-    if (matches.length > 0) {
-      candidates.push(entry);
-    }
-  }
+  const candidates = plan.filter(
+    ({ memberIds, contactIds }) => memberIds.includes(memberId) && contactIds.includes(personId),
+  );
 
   candidates.sort(
     (left, right) =>
@@ -182,13 +168,11 @@ const claimRebuy = async (
 
 export const claimContact = async ({
   client,
-  metadata,
   actor,
   personId,
   now,
 }: {
   client: RecordsClient;
-  metadata: MetadataApiClient;
   actor: AgentActor;
   personId: string;
   now: Date;
@@ -217,8 +201,8 @@ export const claimContact = async ({
     throw new Refusal(403, 'NOT_ELIGIBLE', 'This contact is not in your lists.');
   }
 
-  const plan = await loadEligibilityPlan(client, metadata);
-  const campaign = await pickSourceCampaign(client, plan, actor.memberId, personId);
+  const plan = await loadEligibilityPlan(client);
+  const campaign = await pickSourceCampaign(plan, actor.memberId, personId);
 
   if (!isDefined(campaign)) {
     throw new Refusal(403, 'NOT_ELIGIBLE', 'This contact is not in your lists.');

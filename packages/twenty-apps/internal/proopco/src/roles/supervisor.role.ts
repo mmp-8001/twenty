@@ -5,13 +5,11 @@ import {
   MONTHLY_INCOME_OBJECT_UNIVERSAL_IDENTIFIER,
   CAMPAIGN_CODE_OBJECT_UNIVERSAL_IDENTIFIER,
   CAMPAIGN_OBJECT_UNIVERSAL_IDENTIFIER,
-  CAMPAIGN_SEGMENT_OBJECT_UNIVERSAL_IDENTIFIER,
+  CAMPAIGN_CONTACT_OBJECT_UNIVERSAL_IDENTIFIER,
   CAMPAIGN_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
   PURCHASE_COMMISSION_USDT_FIELD_UNIVERSAL_IDENTIFIER,
   PURCHASE_OBJECT_UNIVERSAL_IDENTIFIER,
   PLATFORM_EVENT_INBOX_OBJECT_UNIVERSAL_IDENTIFIER,
-  SEGMENT_OBJECT_UNIVERSAL_IDENTIFIER,
-  SEGMENT_VALIDATION_ERROR_FIELD_UNIVERSAL_IDENTIFIER,
   SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 import {
@@ -26,7 +24,7 @@ import {
 export default defineRole({
   universalIdentifier: SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
   label: 'Supervisor',
-  description: 'Builds segments and campaigns. Reads every contact.',
+  description: 'Builds campaigns and their contact lists. Reads every contact.',
   icon: 'IconUserShield',
   canReadAllObjectRecords: true,
   canUpdateAllObjectRecords: false,
@@ -38,15 +36,11 @@ export default defineRole({
   canBeAssignedToApiKeys: false,
   objectPermissions: [
     {
-      objectUniversalIdentifier: SEGMENT_OBJECT_UNIVERSAL_IDENTIFIER,
-      ...READ_WRITE_GRANT,
-    },
-    {
       objectUniversalIdentifier: CAMPAIGN_OBJECT_UNIVERSAL_IDENTIFIER,
       ...READ_WRITE_GRANT,
     },
     {
-      objectUniversalIdentifier: CAMPAIGN_SEGMENT_OBJECT_UNIVERSAL_IDENTIFIER,
+      objectUniversalIdentifier: CAMPAIGN_CONTACT_OBJECT_UNIVERSAL_IDENTIFIER,
       ...READ_WRITE_SOFT_DELETE_GRANT,
     },
     {
@@ -75,10 +69,6 @@ export default defineRole({
     readOnlyField(
       CAMPAIGN_OBJECT_UNIVERSAL_IDENTIFIER,
       CAMPAIGN_STATUS_FIELD_UNIVERSAL_IDENTIFIER,
-    ),
-    readOnlyField(
-      SEGMENT_OBJECT_UNIVERSAL_IDENTIFIER,
-      SEGMENT_VALIDATION_ERROR_FIELD_UNIVERSAL_IDENTIFIER,
     ),
   ],
   permissionFlagUniversalIdentifiers: [

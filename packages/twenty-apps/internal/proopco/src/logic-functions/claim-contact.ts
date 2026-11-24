@@ -11,7 +11,7 @@ import { resolveCallerMemberId } from 'src/logic-functions/utils/resolve-caller.
 
 export const handleClaimContact = async (routePayload: RoutePayload<unknown>) =>
   withRefusals(async () => {
-    const { client, metadata } = applicationClients();
+    const { client } = applicationClients();
     const actor = await loadAgentActor(client, await resolveCallerMemberId(routePayload));
     const personId = (routePayload.body as { personId?: unknown } | null)?.personId;
 
@@ -19,7 +19,7 @@ export const handleClaimContact = async (routePayload: RoutePayload<unknown>) =>
       throw new Refusal(400, 'CONTACT_REQUIRED', 'personId is required');
     }
 
-    return new Response(await claimContact({ client, metadata, actor, personId, now: new Date() }));
+    return new Response(await claimContact({ client, actor, personId, now: new Date() }));
   });
 
 export default defineLogicFunction({

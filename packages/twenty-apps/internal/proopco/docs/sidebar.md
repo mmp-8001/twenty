@@ -4,16 +4,22 @@ The app ships workspace navigation menu items. Each item lists the roles that se
 
 This controls the sidebar only, not access: object and row permissions still decide what a user can open.
 
-Items are flat, no folders, placed before Twenty's own items (negative positions), in this order: Home, management, configuration, then the "my" lists.
+Items are placed before Twenty's own items (negative positions), following the wireframe. Paired lists sit in a folder with one item each; a folder shows to the same roles as its items.
 
 | Role | Sidebar |
 |---|---|
-| Agent | Home, My follow-ups, Contact list, My rebuy list, My customers, My history, Calls |
-| Supervisor | Home, Campaigns, Segments, Agents, Frozen agents, Monthly incomes, Awaiting payment, then the Agent items |
-| Full Admin | Home, the Supervisor's management items, Discount codes, Reasons, Settings |
-| Admin (Twenty's built-in) | Home, the Full Admin items, Failed platform events, Calls |
-| Member, Deactivated, any other role | Home |
+| Agent | My report, My follow-ups, Contact list, My rebuy list, My customers, My history |
+| Supervisor | Management dashboard, Campaigns, Admins (Agents, Frozen agents), Commission and income (Monthly incomes, Awaiting payment), My operational panel (the five Agent lists as tabs) |
+| Full Admin | Management dashboard, Campaigns, Admins, Commission and income, Discount codes, Settings and reasons (Settings, Reasons) |
+| Admin (Twenty's built-in) | The Full Admin items, Failed platform events, Calls |
+| Member, Deactivated, any other role | No app items |
+
+My report and Management dashboard open the same Report page. The wireframe's count badges are not shown: Twenty's sidebar has no item badges.
 
 API keys and app tokens have no role and see every item.
 
-0.1.19 built personal sidebar items under Favorites. After installing 0.1.22, delete the old «کار من» and «مدیریت» folders under Favorites by hand.
+0.1.19 built personal sidebar items under Favorites. After installing 0.1.22 or later, delete the old «کار من» and «مدیریت» folders under Favorites by hand.
+
+## Campaign lists
+
+A campaign covers the contacts on its list. A Supervisor or Full Admin filters the People page, selects contacts (or Select all), then runs **Add to or remove from campaign** from Cmd+K. The list is a snapshot: contacts who match the filter later are not added on their own, so re-run the command to refresh it (adding is idempotent). One run handles up to 20,000 contacts.

@@ -15,8 +15,10 @@ export default defineObject({
   namePlural: 'campaigns',
   labelSingular: 'Campaign',
   labelPlural: 'Campaigns',
-  description: 'A Tehran-dated sales campaign over segments and agents',
+  description: 'A Tehran-dated sales campaign over a contact list and agents',
   icon: 'IconTargetArrow',
+  // Campaigns are created through the app's form, which also links agents and codes.
+  isUICreatable: false,
   labelIdentifierFieldMetadataUniversalIdentifier:
     CAMPAIGN_NAME_FIELD_UNIVERSAL_IDENTIFIER,
   fields: [

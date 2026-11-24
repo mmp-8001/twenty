@@ -1,9 +1,10 @@
 import { randomUUID } from 'crypto';
 import { CoreApiClient } from 'twenty-client-sdk/core';
-import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { runSweeper } from 'src/logic-functions/platform-event-sweeper';
+import { changeCampaignContacts } from 'src/logic-functions/utils/campaign-contacts.util';
+import { createCampaign as createCampaignWithLinks } from 'src/logic-functions/utils/create-campaign.util';
 import {
   endCampaignNow,
   runEligibilityRefresh,
@@ -21,19 +22,15 @@ import {
 import { assertInvariants } from './assert-invariants';
 import {
   addAgentToCampaign,
-  addSegmentToCampaign,
+  addContactToCampaign,
   createAgent,
   createCampaign,
-  createSegment,
-  createSegmentView,
-  deleteView,
   linkMemberToAgent,
   listMembers,
   softDelete,
 } from './fixtures';
 
 const client = new CoreApiClient();
-const metadata = new MetadataApiClient();
 
 // 2026-11-12 00:00 Tehran.
 const DAY_ONE_MIDNIGHT = new Date('2026-11-11T20:30:00Z');
@@ -41,7 +38,6 @@ const DAY = 24 * 60 * 60 * 1000;
 
 let memberId: string;
 const created: { singular: string; id: string }[] = [];
-const viewIds: string[] = [];
 const linkedMemberIds: string[] = [];
 
 const track = async (singular: string, id: Promise<string> | string) => {
@@ -52,18 +48,29 @@ const track = async (singular: string, id: Promise<string> | string) => {
   return resolved;
 };
 
-const refresh = (now: Date) => runEligibilityRefresh(now, client, metadata);
+const refresh = (now: Date) => runEligibilityRefresh(now, client);
 
-const newContact = (country: string, lifecycleStage = 'FREE') =>
+const newPerson = (lifecycleStage = 'FREE') =>
   track(
     'Person',
     createRecord(client, 'Person', {
-      name: { firstName: 'Test', lastName: country },
+      name: { firstName: 'Test', lastName: randomUUID().slice(0, 8) },
       platformUserId: `u_${randomUUID()}`,
-      country,
       lifecycleStage,
     }),
   );
+
+// A contact put on the campaign list, the way the "Add to campaign" command does.
+const newContact = async (campaignId: string, lifecycleStage = 'FREE') => {
+  const personId = await newPerson(lifecycleStage);
+
+  await track(
+    'CampaignContact',
+    addContactToCampaign(client, campaignId, personId),
+  );
+
+  return personId;
+};
 
 const eligibleMembersOf = async (personId: string) =>
   (
@@ -85,35 +92,24 @@ const readCampaign = async (campaignId: string) =>
     )
   )[0];
 
-// A campaign for one country, one agent linked to the first member, started at the clock's day one.
-const setUpCampaign = async (
-  country: string,
-  options: { startsAt?: string } = {},
-) => {
-  const viewId = await createSegmentView([
-    { fieldName: 'country', operand: 'CONTAINS', value: country },
-  ]);
-
-  viewIds.push(viewId);
-
-  const agentId = await track('Agent', createAgent(client, `Agent ${country}`));
+// A campaign with one agent linked to the first member, started at the clock's day one.
+const setUpCampaign = async (options: { startsAt?: string } = {}) => {
+  const agentId = await track(
+    'Agent',
+    createAgent(client, `Agent ${randomUUID()}`),
+  );
 
   await linkMemberToAgent(client, memberId, agentId);
   linkedMemberIds.push(memberId);
 
-  const segmentId = await track('Segment', createSegment(client, viewId));
   const campaignId = await track(
     'Campaign',
     createCampaign(client, { startsAt: options.startsAt ?? '2026-11-12' }),
   );
 
-  await track(
-    'CampaignSegment',
-    addSegmentToCampaign(client, campaignId, segmentId),
-  );
   await track('CampaignAgent', addAgentToCampaign(client, campaignId, agentId));
 
-  return { agentId, campaignId, segmentId };
+  return { agentId, campaignId };
 };
 
 beforeAll(async () => {
@@ -130,23 +126,18 @@ afterEach(async () => {
   for (const { singular, id } of created.splice(0).reverse()) {
     await softDelete(client, singular, id);
   }
-
-  for (const id of viewIds.splice(0)) {
-    await deleteView(id);
-  }
 });
 
 describe('eligibility of Free contacts', () => {
-  it('grants the members of a campaign agent for contacts in its segment, and takes it back when the campaign ends', async () => {
-    const country = `ZA-${randomUUID()}`;
-    const { campaignId } = await setUpCampaign(country);
-    const inSegment = await newContact(country);
-    const outside = await newContact(`QQ-${randomUUID()}`);
+  it('grants the members of a campaign agent for contacts on its list, and takes it back when the campaign ends', async () => {
+    const { campaignId } = await setUpCampaign();
+    const onList = await newContact(campaignId);
+    const outside = await newPerson();
 
     const result = await refresh(DAY_ONE_MIDNIGHT);
 
     expect(result.campaignsChanged).toBe(1);
-    expect(await eligibleMembersOf(inSegment)).toEqual([memberId]);
+    expect(await eligibleMembersOf(onList)).toEqual([memberId]);
     expect(await eligibleMembersOf(outside)).toEqual([]);
 
     await endCampaignNow(
@@ -160,13 +151,12 @@ describe('eligibility of Free contacts', () => {
       status: 'ENDED',
       endsAt: '2026-11-13',
     });
-    expect(await eligibleMembersOf(inSegment)).toEqual([]);
+    expect(await eligibleMembersOf(onList)).toEqual([]);
   });
 
   it('moves the campaign to Active exactly at Tehran midnight', async () => {
-    const country = `ZB-${randomUUID()}`;
-    const { campaignId } = await setUpCampaign(country);
-    const contact = await newContact(country);
+    const { campaignId } = await setUpCampaign();
+    const contact = await newContact(campaignId);
 
     await refresh(new Date(DAY_ONE_MIDNIGHT.getTime() - 60_000));
 
@@ -182,10 +172,9 @@ describe('eligibility of Free contacts', () => {
   });
 
   it('grants nothing through a frozen or inactive agent, or for a contact that is not Free', async () => {
-    const country = `ZC-${randomUUID()}`;
-    const { agentId } = await setUpCampaign(country);
-    const free = await newContact(country);
-    const inFollowUp = await newContact(country, 'IN_FOLLOW_UP');
+    const { agentId, campaignId } = await setUpCampaign();
+    const free = await newContact(campaignId);
+    const inFollowUp = await newContact(campaignId, 'IN_FOLLOW_UP');
 
     await refresh(DAY_ONE_MIDNIGHT);
 
@@ -209,11 +198,8 @@ describe('eligibility of Free contacts', () => {
   });
 
   it('clears eligibility per contact when its lifecycle moves on', async () => {
-    const country = `ZD-${randomUUID()}`;
-
-    await setUpCampaign(country);
-
-    const contact = await newContact(country);
+    const { campaignId } = await setUpCampaign();
+    const contact = await newContact(campaignId);
 
     await refresh(DAY_ONE_MIDNIGHT);
     await updateRecord(client, 'Person', contact, {
@@ -221,42 +207,152 @@ describe('eligibility of Free contacts', () => {
     });
     await recomputeContactEligibility(
       client,
-      await loadEligibilityPlan(client, metadata),
+      await loadEligibilityPlan(client),
       contact,
     );
 
     expect(await eligibleMembersOf(contact)).toEqual([]);
   });
 
-  it('reports an invalid segment and grants nothing through it', async () => {
-    const country = `ZE-${randomUUID()}`;
-    const { segmentId } = await setUpCampaign(country);
-    const person = await newContact(country);
-    const badViewId = await createSegmentView([
-      { fieldName: 'jobTitle', operand: 'CONTAINS', value: 'x' },
-    ]);
+  it('takes eligibility back when a contact is removed from the list', async () => {
+    const { campaignId } = await setUpCampaign();
+    const contact = await newPerson();
 
-    viewIds.push(badViewId);
-    await updateRecord(client, 'Segment', segmentId, { viewId: badViewId });
+    // Untracked: the removal below deletes this link itself.
+    await addContactToCampaign(client, campaignId, contact);
+
+    await refresh(DAY_ONE_MIDNIGHT);
+    expect(await eligibleMembersOf(contact)).toEqual([memberId]);
+
+    await changeCampaignContacts(client, {
+      campaignId,
+      mode: 'REMOVE',
+      personIds: [contact],
+    });
     await refresh(DAY_ONE_MIDNIGHT);
 
-    const [segment] = await listRecords<{ validationError: string | null }>(
-      client,
-      'segments',
-      { id: { eq: segmentId } },
-      { validationError: true },
-    );
-
-    expect(segment.validationError).toMatch(/cannot be used in a segment/);
-    expect(await eligibleMembersOf(person)).toEqual([]);
+    expect(await eligibleMembersOf(contact)).toEqual([]);
   });
 
-  it('computes eligibility the moment a contact is upserted', async () => {
+  it('adds a selection once, by ids or by filter, and refuses an ended campaign', async () => {
+    const { campaignId } = await setUpCampaign();
+    const lastName = randomUUID().slice(0, 8);
+    const personIds = [
+      await track(
+        'Person',
+        createRecord(client, 'Person', {
+          name: { firstName: 'A', lastName },
+          platformUserId: `u_${randomUUID()}`,
+        }),
+      ),
+      await track(
+        'Person',
+        createRecord(client, 'Person', {
+          name: { firstName: 'B', lastName },
+          platformUserId: `u_${randomUUID()}`,
+        }),
+      ),
+    ];
+    const listed = async () =>
+      (
+        await listRecords<{ id: string }>(
+          client,
+          'campaignContacts',
+          { campaignId: { eq: campaignId } },
+          {},
+        )
+      ).map(({ id }) => id);
+
+    expect(
+      await changeCampaignContacts(client, {
+        campaignId,
+        mode: 'ADD',
+        personIds: [personIds[0]],
+      }),
+    ).toEqual({
+      changed: 1,
+      selected: 1,
+    });
+    expect(
+      await changeCampaignContacts(client, {
+        campaignId,
+        mode: 'ADD',
+        filter: { name: { lastName: { eq: lastName } } },
+      }),
+    ).toEqual({ changed: 1, selected: 2 });
+
+    const linkIds = await listed();
+
+    created.push(...linkIds.map((id) => ({ singular: 'CampaignContact', id })));
+    expect(linkIds).toHaveLength(2);
+
+    await endCampaignNow(
+      client,
+      campaignId,
+      new Date(DAY_ONE_MIDNIGHT.getTime() + 2 * DAY),
+    );
+    await expect(
+      changeCampaignContacts(client, { campaignId, mode: 'ADD', personIds }),
+    ).rejects.toMatchObject({
+      code: 'INVALID_STATUS',
+    });
+  });
+
+  it('creates a campaign with its agents and a status from its dates, and refuses an inactive agent', async () => {
+    const agentId = await track(
+      'Agent',
+      createAgent(client, `Agent ${randomUUID()}`),
+    );
+    const { campaignId } = await createCampaignWithLinks(
+      client,
+      {
+        name: `test ${randomUUID()}`,
+        startsAt: '2026-11-12',
+        endsAt: '',
+        cooldownDays: 7,
+        agentIds: [agentId],
+        codeIds: [],
+      },
+      DAY_ONE_MIDNIGHT,
+    );
+
+    created.push({ singular: 'Campaign', id: campaignId });
+
+    const links = await listRecords<{ id: string; agentId: string }>(
+      client,
+      'campaignAgents',
+      { campaignId: { eq: campaignId } },
+      { agentId: true },
+    );
+
+    created.push(...links.map(({ id }) => ({ singular: 'CampaignAgent', id })));
+    expect(links.map((link) => link.agentId)).toEqual([agentId]);
+    expect(await readCampaign(campaignId)).toMatchObject({
+      status: 'ACTIVE',
+      endsAt: null,
+    });
+
+    await updateRecord(client, 'Agent', agentId, { isActive: false });
+    await expect(
+      createCampaignWithLinks(
+        client,
+        {
+          name: `test ${randomUUID()}`,
+          startsAt: '2026-11-12',
+          cooldownDays: 0,
+          agentIds: [agentId],
+        },
+        DAY_ONE_MIDNIGHT,
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+  });
+
+  it('leaves a newly upserted contact off every list until someone adds it', async () => {
     const country = `ZF-${randomUUID()}`;
     const platformUserId = `u_${randomUUID()}`;
     const eventId = randomUUID();
 
-    await setUpCampaign(country);
+    await setUpCampaign();
     await refresh(DAY_ONE_MIDNIGHT);
 
     const event = {
@@ -316,9 +412,7 @@ describe('eligibility of Free contacts', () => {
       singular: 'Person',
       id: (person as unknown as { id: string }).id,
     });
-    expect(person).toMatchObject({
-      lifecycleStage: 'FREE',
-      eligibleMemberIds: [memberId],
-    });
+    expect(person.lifecycleStage).toBe('FREE');
+    expect(person.eligibleMemberIds ?? []).toEqual([]);
   });
 });

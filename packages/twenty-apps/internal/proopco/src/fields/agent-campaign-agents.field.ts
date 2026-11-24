@@ -8,6 +8,7 @@ import {
   CAMPAIGN_AGENT_AGENT_FIELD_UNIVERSAL_IDENTIFIER,
   AGENT_CAMPAIGN_AGENTS_FIELD_UNIVERSAL_IDENTIFIER,
 } from 'src/fields/campaign-agent-agent.field';
+import { CAMPAIGN_AGENT_CAMPAIGN_FIELD_UNIVERSAL_IDENTIFIER } from 'src/fields/campaign-agent-campaign.field';
 
 export default defineField({
   universalIdentifier: AGENT_CAMPAIGN_AGENTS_FIELD_UNIVERSAL_IDENTIFIER,
@@ -22,5 +23,6 @@ export default defineField({
     CAMPAIGN_AGENT_AGENT_FIELD_UNIVERSAL_IDENTIFIER,
   universalSettings: {
     relationType: RelationType.ONE_TO_MANY,
+    junctionTargetFieldUniversalIdentifier: CAMPAIGN_AGENT_CAMPAIGN_FIELD_UNIVERSAL_IDENTIFIER,
   },
 });

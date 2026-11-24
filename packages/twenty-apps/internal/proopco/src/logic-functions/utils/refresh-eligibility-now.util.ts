@@ -2,7 +2,7 @@ import { applicationClients } from 'src/logic-functions/utils/default-clients.ut
 import { runEligibilityRefresh } from 'src/logic-functions/utils/refresh-eligibility.util';
 
 export const refreshEligibilityNow = () => {
-  const { client, metadata } = applicationClients();
+  const { client } = applicationClients();
 
-  return runEligibilityRefresh(new Date(), client, metadata);
+  return runEligibilityRefresh(new Date(), client);
 };

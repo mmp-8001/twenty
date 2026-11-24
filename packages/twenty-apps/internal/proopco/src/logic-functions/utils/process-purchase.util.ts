@@ -1,5 +1,4 @@
 import { isNonEmptyString } from '@sniptt/guards';
-import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 import { isDefined } from 'twenty-sdk/utils';
 
 import { commissionOf } from 'src/utils/commission.util';
@@ -111,7 +110,7 @@ const applyAttribution = async (
     if (isDefined(contact.ownerId)) {
       await endOwnership({
         client,
-        plan: await loadEligibilityPlan(client, new MetadataApiClient({ runAs: 'application' })),
+        plan: await loadEligibilityPlan(client),
         personId: contact.id,
         agentId: contact.ownerId,
         fromStage: 'AWAITING_FIRST_CALL',

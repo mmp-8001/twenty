@@ -48,8 +48,8 @@ export const daysFrozenOf = (startedAt: string, now: Date) =>
 
 type FreezeCaller = BulkCaller & { roles: string[]; agentId: string | null };
 
-const recomputeEligibility = async ({ client, metadata }: AuditContext) =>
-  recomputeAllEligibility(client, await loadEligibilityPlan(client, metadata));
+const recomputeEligibility = async ({ client }: AuditContext) =>
+  recomputeAllEligibility(client, await loadEligibilityPlan(client));
 
 const ownedContactCount = (client: RecordsClient, agentId: string) =>
   countRecords(client, 'people', { and: [{ ownerId: { eq: agentId } }, { deletedAt: { is: 'NULL' } }] });

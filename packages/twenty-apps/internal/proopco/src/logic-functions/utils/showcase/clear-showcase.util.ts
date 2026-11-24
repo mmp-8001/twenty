@@ -1,4 +1,3 @@
-import { type MetadataApiClient } from 'twenty-client-sdk/metadata';
 import { isNonEmptyArray } from 'twenty-shared/utils';
 
 import {
@@ -39,22 +38,14 @@ const softDeleteWhere = async (client: RecordsClient, plural: string, filter: Re
 
 export const clearShowcase = async ({
   client,
-  metadata,
   now,
 }: {
   client: RecordsClient;
-  metadata: MetadataApiClient;
   now: Date;
 }): Promise<ClearShowcaseResult> => {
   const personIds = await idsOf(client, 'people', { platformUserId: { like: `${SHOWCASE_PLATFORM_USER_PREFIX}%` } });
   const agentIds = await idsOf(client, 'agents', { name: { like: `${SHOWCASE_NAME_PREFIX}%` } });
   const campaignIds = await idsOf(client, 'campaigns', { name: { like: `${SHOWCASE_NAME_PREFIX}%` } });
-  const segments = await listRecords<{ id: string; viewId: string | null }>(
-    client,
-    'segments',
-    { name: { like: `${SHOWCASE_NAME_PREFIX}%` } },
-    { viewId: true },
-  );
   const codeIds = await idsOf(client, 'discountCodes', { code: { like: `${SHOWCASE_CODE_PREFIX}%` } });
   const callIds = isNonEmptyArray(personIds) ? await idsOf(client, 'calls', { contactId: { in: personIds } }) : [];
   const incomeIds = isNonEmptyArray(agentIds) ? await idsOf(client, 'monthlyIncomes', { agentId: { in: agentIds } }) : [];
@@ -81,13 +72,12 @@ export const clearShowcase = async ({
     ['MonthlyIncomes', anyOf([['id', incomeIds]])],
     ['FreezePeriods', anyOf([['agentId', agentIds]])],
     ['PlatformEventInboxes', { platformUserId: { like: `${SHOWCASE_PLATFORM_USER_PREFIX}%` } }],
-    ['CampaignSegments', anyOf([['campaignId', campaignIds]])],
+    ['CampaignContacts', anyOf([['campaignId', campaignIds], ['contactId', personIds]])],
     ['CampaignAgents', anyOf([['campaignId', campaignIds], ['agentId', agentIds]])],
     ['CampaignCodes', anyOf([['campaignId', campaignIds], ['codeId', codeIds]])],
     ['People', anyOf([['id', personIds]])],
     ['DiscountCodes', anyOf([['id', codeIds]])],
     ['Campaigns', anyOf([['id', campaignIds]])],
-    ['Segments', anyOf([['id', segments.map(({ id }) => id)]])],
   ];
 
   for (const [plural, filter] of steps) {
@@ -102,14 +92,7 @@ export const clearShowcase = async ({
     deleted += await softDeleteWhere(client, 'Agents', { id: { in: agentIds } });
   }
 
-  // shortcut: only views linked from a showcase Segment are removed; a seed that died between view and Segment leaves an orphan view, delete it by hand.
-  for (const { viewId } of segments) {
-    if (viewId) {
-      await metadata.mutation({ deleteView: { __args: { id: viewId } } } as never).catch(() => undefined);
-    }
-  }
-
-  await runEligibilityRefresh(now, client, metadata);
+  await runEligibilityRefresh(now, client);
 
   return { deleted };
 };

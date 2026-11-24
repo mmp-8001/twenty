@@ -37,12 +37,10 @@ import { FROZEN_PLAN_PROGRESS } from 'src/utils/deal-clock.util';
 import { assertInvariants } from './assert-invariants';
 import {
   addAgentToCampaign,
-  addSegmentToCampaign,
+  addContactToCountryCampaigns,
   createAgent,
   createCampaign,
-  createSegment,
-  createSegmentView,
-  deleteView,
+  registerCampaignCountry,
   linkMemberToAgent,
   listMembers,
   softDelete,
@@ -58,7 +56,6 @@ const JONY = 'jony.ive@apple.dev';
 const JANE = 'jane.austen@apple.dev';
 
 const created: { singular: string; id: string }[] = [];
-const viewIds: string[] = [];
 const linkedMemberIds: string[] = [];
 let members: { id: string; userEmail: string }[] = [];
 
@@ -84,14 +81,9 @@ const fullAdminCaller = () => staff(JANE, FULL_ADMIN_ROLE_UNIVERSAL_IDENTIFIER);
 
 const setUpScene = async (memberEmails: string[]) => {
   const country = `OP-${randomUUID()}`;
-  const viewId = await createSegmentView([{ fieldName: 'country', operand: 'CONTAINS', value: country }]);
-
-  viewIds.push(viewId);
-
-  const segmentId = await track('Segment', createSegment(client, viewId));
   const campaignId = await track('Campaign', createCampaign(client, { startsAt: '2026-01-01' }));
 
-  await track('CampaignSegment', addSegmentToCampaign(client, campaignId, segmentId));
+  registerCampaignCountry(country, campaignId);
 
   const actors: AgentActor[] = [];
 
@@ -105,7 +97,7 @@ const setUpScene = async (memberEmails: string[]) => {
     actors.push({ memberId, agentId, name: agentId });
   }
 
-  await runEligibilityRefresh(new Date(), client, metadata);
+  await runEligibilityRefresh(new Date(), client);
 
   return { country, actors };
 };
@@ -120,9 +112,13 @@ const claimedContact = async (country: string, actor: AgentActor) => {
     }),
   );
 
-  await recomputeContactEligibility(client, await loadEligibilityPlan(client, metadata), personId);
+  for (const linkId of await addContactToCountryCampaigns(client, country, personId)) {
+    created.push({ singular: 'CampaignContact', id: linkId });
+  }
 
-  const { dealId } = await claimContact({ client, metadata, actor, personId, now: new Date() });
+  await recomputeContactEligibility(client, await loadEligibilityPlan(client), personId);
+
+  const { dealId } = await claimContact({ client, actor, personId, now: new Date() });
 
   created.push({ singular: 'Opportunity', id: dealId });
 
@@ -301,9 +297,6 @@ const cleanUp = async () => {
     await softDelete(client, singular, id).catch(() => undefined);
   }
 
-  for (const id of viewIds.splice(0)) {
-    await deleteView(id);
-  }
 };
 
 const previousRoleIdByMemberId = new Map<string, string>();
@@ -557,7 +550,7 @@ describe('freeze and unfreeze (S12, S13, S14, AS2)', () => {
     expect((await readAgent(agentA.agentId)).frozenSince).toBe(frozenAt.toISOString());
     expect((await readPerson(p)).planProgress).toBe(FROZEN_PLAN_PROGRESS);
     expect((await refusalOf(loadAgentActor(client, agentA.memberId))).code).toBe('AGENT_FROZEN');
-    expect(await closeExpiredDeals(client, await loadEligibilityPlan(client, metadata), new Date(t0.getTime() + 100 * DAY_MS))).toBe(0);
+    expect(await closeExpiredDeals(client, await loadEligibilityPlan(client), new Date(t0.getTime() + 100 * DAY_MS))).toBe(0);
     expect((await openDealOf(p)).deadlineAt).toBe(before.deadlineAt);
 
     await unfreezeAgent(context, { caller: supervisorCaller(), agentId: agentA.agentId, now: unfrozenAt });

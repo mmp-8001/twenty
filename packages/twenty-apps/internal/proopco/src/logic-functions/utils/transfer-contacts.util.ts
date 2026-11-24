@@ -214,7 +214,7 @@ const executeTransfer: AuditExecutor = async ({ client }, audit) => {
   await recountOwnedContacts(client, toAgentId);
 };
 
-const executeRelease: AuditExecutor = async ({ client, metadata }, audit) => {
+const executeRelease: AuditExecutor = async ({ client }, audit) => {
   const details = audit.details as unknown as TransferDetails;
   const personId = audit.contactId as string;
   const fromAgentId = audit.fromAgentId as string;
@@ -246,7 +246,7 @@ const executeRelease: AuditExecutor = async ({ client, metadata }, audit) => {
   }
 
   await rewriteContactOwner(client, personId, fromAgentId, null);
-  await recomputeContactEligibility(client, await loadEligibilityPlan(client, metadata), personId);
+  await recomputeContactEligibility(client, await loadEligibilityPlan(client), personId);
   await recountOwnedContacts(client, fromAgentId);
 };
 
