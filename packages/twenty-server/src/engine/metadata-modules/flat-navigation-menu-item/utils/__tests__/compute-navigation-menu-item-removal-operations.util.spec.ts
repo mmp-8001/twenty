@@ -37,6 +37,7 @@ const buildFlatNavigationMenuItem = (
   link: null,
   nativePageKey: null,
   builtInSectionKey: null,
+  visibleToRoleUniversalIdentifiers: null,
   icon: null,
   color: null,
   position: 0,
