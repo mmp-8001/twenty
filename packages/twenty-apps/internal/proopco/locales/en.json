@@ -33,7 +33,7 @@
   "Added": "Added",
   "Added to your follow-ups from {campaign}.": "Added to your follow-ups from {campaign}.",
   "Added to your follow-ups.": "Added to your follow-ups.",
-  "Adds about 30 tagged contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them until you run Clear showcase data.": "Adds about 30 tagged contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them until you run Clear showcase data.",
+  "Adds about 30 sample contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them like real data.": "Adds about 30 sample contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them like real data.",
   "Admin decision": "Admin decision",
   "Agent": "Agent",
   "Agent deactivated.": "Agent deactivated.",
@@ -80,7 +80,6 @@
   "Choose codes that are offered and not yet activated for this contact.": "Choose codes that are offered and not yet activated for this contact.",
   "Choose what the code does.": "Choose what the code does.",
   "Clear": "Clear",
-  "Clear showcase data": "Clear showcase data",
   "Clearing stopped. Run it again to finish.": "Clearing stopped. Run it again to finish.",
   "Closed": "Closed",
   "Closed deals": "Closed deals",
@@ -311,7 +310,6 @@
   "commandMenuItem.label": {
     "Add to follow-up": "Add to follow-up",
     "Add to or remove from campaign": "Add to or remove from campaign",
-    "Clear showcase data": "Clear showcase data",
     "Create code": "Create code",
     "Deactivate agent": "Deactivate agent",
     "Deactivate code": "Deactivate code",
@@ -332,7 +330,6 @@
   "commandMenuItem.shortLabel": {
     "Add": "Add",
     "Campaign": "Campaign",
-    "Clear showcase": "Clear showcase",
     "Create code": "Create code",
     "Deactivate agent": "Deactivate agent",
     "Deactivate code": "Deactivate code",

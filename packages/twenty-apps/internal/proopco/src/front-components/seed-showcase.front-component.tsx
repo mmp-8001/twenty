@@ -20,7 +20,7 @@ const SeedShowcase = () => {
     const confirmation = await openCommandConfirmationModal({
       title: t(msg('Fill the CRM with showcase data?')),
       subtitle: t(
-        msg('Adds about 30 tagged contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them until you run Clear showcase data.'),
+        msg('Adds about 30 sample contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them like real data.'),
       ),
       confirmButtonText: t(msg('Seed showcase data')),
     });

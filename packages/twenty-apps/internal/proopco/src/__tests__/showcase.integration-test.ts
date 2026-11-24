@@ -1,18 +1,15 @@
 import { CoreApiClient } from 'twenty-client-sdk/core';
 import { MetadataApiClient } from 'twenty-client-sdk/metadata';
+import { isDefined } from 'twenty-sdk/utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { AGENT_ROLE_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 import { countRecords, listRecords } from 'src/logic-functions/utils/records.util';
-import { clearShowcase } from 'src/logic-functions/utils/showcase/clear-showcase.util';
 import { seedShowcase } from 'src/logic-functions/utils/showcase/seed-showcase.util';
-import {
-  SHOWCASE_NAME_PREFIX,
-  SHOWCASE_PLATFORM_USER_PREFIX,
-} from 'src/logic-functions/utils/showcase/showcase-data.util';
+import { SHOWCASE_PLATFORM_USER_PREFIX } from 'src/logic-functions/utils/showcase/showcase-data.util';
 
 import { assertInvariants } from './assert-invariants';
-import { listMembers } from './fixtures';
+import { linkMemberToAgent, listMembers } from './fixtures';
 import { assignRole, listRoles } from './user-session';
 
 const client = new CoreApiClient();
@@ -22,7 +19,12 @@ const previousRoleIdByMemberId = new Map<string, string>();
 let caller = { memberId: '', name: 'Tim' };
 
 const showcasePeople = { platformUserId: { like: `${SHOWCASE_PLATFORM_USER_PREFIX}%` } };
-const showcaseAgents = { name: { like: `${SHOWCASE_NAME_PREFIX}%` } };
+
+const showcaseAgentIds = async () =>
+  (await listRecords<{ userEmail: string; agentId: string | null }>(client, 'workspaceMembers', {}, { userEmail: true, agentId: true }))
+    .filter(({ userEmail }) => DEMO_EMAILS.includes(userEmail))
+    .map(({ agentId }) => agentId)
+    .filter(isDefined);
 
 const seed = () => seedShowcase({ client, metadata, caller, now: new Date() });
 
@@ -32,7 +34,6 @@ beforeAll(async () => {
   const agentRoleId = roles.find(({ universalIdentifier }) => universalIdentifier === AGENT_ROLE_UNIVERSAL_IDENTIFIER)!.id;
 
   caller = { memberId: members.find(({ userEmail }) => userEmail === 'tim@apple.dev')!.id, name: 'Tim' };
-  await clearShowcase({ client, now: new Date() });
 
   for (const email of DEMO_EMAILS) {
     const memberId = members.find(({ userEmail }) => userEmail === email)!.id;
@@ -42,14 +43,11 @@ beforeAll(async () => {
   }
 });
 
-// Roles go back even when clearing fails: the global teardown uninstalls the app and its Agent role with it.
+// Showcase rows stay behind; unlinking the demo members keeps them free for later files.
 afterAll(async () => {
-  try {
-    await clearShowcase({ client, now: new Date() });
-  } finally {
-    for (const [memberId, roleId] of previousRoleIdByMemberId) {
-      await assignRole(memberId, roleId);
-    }
+  for (const [memberId, roleId] of previousRoleIdByMemberId) {
+    await linkMemberToAgent(client, memberId, null);
+    await assignRole(memberId, roleId);
   }
 });
 
@@ -61,7 +59,7 @@ describe('showcase seed', () => {
     expect(result.agents).toBe(2);
     expect(await countRecords(client, 'people', showcasePeople)).toBe(30);
 
-    const agentIds = (await listRecords<{ id: string }>(client, 'agents', showcaseAgents, {})).map(({ id }) => id);
+    const agentIds = await showcaseAgentIds();
     const counts = {
       calls: await countRecords(client, 'calls', { agentId: { in: agentIds } }),
       deals: await countRecords(client, 'opportunities', { agentId: { in: agentIds } }),
@@ -87,22 +85,9 @@ describe('showcase seed', () => {
     const result = await seed();
 
     expect(await countRecords(client, 'people', showcasePeople)).toBe(30);
-    expect(await countRecords(client, 'agents', showcaseAgents)).toBe(2);
+    expect(await showcaseAgentIds()).toHaveLength(2);
     expect(await countRecords(client, 'calls', {})).toBe(before);
     expect(result.agents).toBe(2);
   });
 
-  it('clears every showcase row and unlinks the members', async () => {
-    await clearShowcase({ client, now: new Date() });
-
-    expect(await countRecords(client, 'people', showcasePeople)).toBe(0);
-    expect(await countRecords(client, 'agents', showcaseAgents)).toBe(0);
-    expect(await countRecords(client, 'campaigns', showcaseAgents)).toBe(0);
-    expect(await countRecords(client, 'platformEventInboxes', { platformUserId: { like: `${SHOWCASE_PLATFORM_USER_PREFIX}%` } })).toBe(0);
-
-    const members = await listRecords<{ userEmail: string; agentId: string | null }>(client, 'workspaceMembers', {}, { userEmail: true, agentId: true });
-
-    expect(members.filter(({ userEmail }) => DEMO_EMAILS.includes(userEmail)).map(({ agentId }) => agentId)).toEqual([null, null]);
-    await assertInvariants(client);
-  });
 });

@@ -16,20 +16,24 @@ import {
 const CONTACTS_CREATED_AT = -45 * DAY_MS;
 
 describe('showcase data', () => {
-  it('builds contact events the real contact parser accepts, tagged with the run', () => {
+  it('builds contact events the real contact parser accepts, with unique names, tagged with the run', () => {
     const now = new Date('2026-11-14T08:00:00.000Z');
+
+    const fullNames = new Set<string>();
 
     for (let index = 0; index < SHOWCASE_CONTACT_COUNT; index += 1) {
       const event = contactEventOf('ab12c', index, now);
 
       expect(() => buildPersonFields(event.data)).not.toThrow();
       expect(event.data.platformUserId).toBe(platformUserIdOf('ab12c', index));
-      expect(String(event.data.country)).toContain('SHOWCASE-ab12c');
+      fullNames.add(`${event.data.firstName} ${event.data.lastName}`);
     }
+
+    expect(fullNames.size).toBe(SHOWCASE_CONTACT_COUNT);
 
     expect(runIdOfPlatformUserId(platformUserIdOf('ab12c', 7))).toBe('ab12c');
     expect(platformUserIdOf('ab12c', 7).startsWith(SHOWCASE_PLATFORM_USER_PREFIX)).toBe(true);
-    expect(showcaseCountryOf('ab12c', 'A')).not.toBe(showcaseCountryOf('ab12c', 'B'));
+    expect(showcaseCountryOf('A')).not.toBe(showcaseCountryOf('B'));
   });
 
   it('keeps every script inside the deal clock the real Log call enforces', () => {
