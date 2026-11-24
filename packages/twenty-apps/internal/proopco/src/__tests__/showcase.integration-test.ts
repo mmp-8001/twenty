@@ -32,7 +32,7 @@ beforeAll(async () => {
   const agentRoleId = roles.find(({ universalIdentifier }) => universalIdentifier === AGENT_ROLE_UNIVERSAL_IDENTIFIER)!.id;
 
   caller = { memberId: members.find(({ userEmail }) => userEmail === 'tim@apple.dev')!.id, name: 'Tim' };
-  await clearShowcase({ client, metadata, now: new Date() });
+  await clearShowcase({ client, now: new Date() });
 
   for (const email of DEMO_EMAILS) {
     const memberId = members.find(({ userEmail }) => userEmail === email)!.id;
@@ -45,7 +45,7 @@ beforeAll(async () => {
 // Roles go back even when clearing fails: the global teardown uninstalls the app and its Agent role with it.
 afterAll(async () => {
   try {
-    await clearShowcase({ client, metadata, now: new Date() });
+    await clearShowcase({ client, now: new Date() });
   } finally {
     for (const [memberId, roleId] of previousRoleIdByMemberId) {
       await assignRole(memberId, roleId);
@@ -93,7 +93,7 @@ describe('showcase seed', () => {
   });
 
   it('clears every showcase row and unlinks the members', async () => {
-    await clearShowcase({ client, metadata, now: new Date() });
+    await clearShowcase({ client, now: new Date() });
 
     expect(await countRecords(client, 'people', showcasePeople)).toBe(0);
     expect(await countRecords(client, 'agents', showcaseAgents)).toBe(0);

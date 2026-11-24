@@ -42,8 +42,8 @@ const loadAgent = async ({ client }: AuditContext, agentId: unknown) => {
   return { agentId, ...agent };
 };
 
-const recomputeEligibility = async ({ client, metadata }: AuditContext) =>
-  recomputeAllEligibility(client, await loadEligibilityPlan(client, metadata));
+const recomputeEligibility = async ({ client }: AuditContext) =>
+  recomputeAllEligibility(client, await loadEligibilityPlan(client));
 
 // Counts live contacts and open deals; rebuy windows are owned contacts too.
 const ownedCount = async ({ client }: AuditContext, agentId: string) =>

@@ -23,7 +23,7 @@ export const platformUserIdOf = (runId: string, index: number) =>
 export const runIdOfPlatformUserId = (platformUserId: string) =>
   platformUserId.slice(SHOWCASE_PLATFORM_USER_PREFIX.length).split('_')[0];
 
-// Segment rules match on this country text, so real contacts never fall into a showcase campaign.
+// Showcase campaign lists are built from this country text.
 export const showcaseCountryOf = (runId: string, group: 'A' | 'B') =>
   `${group === 'A' ? 'IR' : 'AE'}-SHOWCASE-${runId}`;
 

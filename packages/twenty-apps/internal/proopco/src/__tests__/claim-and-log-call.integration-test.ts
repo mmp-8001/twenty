@@ -1,7 +1,6 @@
 import { execFileSync } from 'child_process';
 import { randomUUID } from 'crypto';
 import { CoreApiClient } from 'twenty-client-sdk/core';
-import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { DAY_MS, HOUR_MS, TEHRAN_OFFSET_MS } from 'src/constants/time.constant';
@@ -43,12 +42,10 @@ import { formatJalaliTehranDateTime } from 'src/utils/jalali.util';
 import { assertInvariants } from './assert-invariants';
 import {
   addAgentToCampaign,
-  addSegmentToCampaign,
+  addContactToCountryCampaigns,
   createAgent,
   createCampaign,
-  createSegment,
-  createSegmentView,
-  deleteView,
+  registerCampaignCountry,
   linkMemberToAgent,
   listMembers,
   softDelete,
@@ -71,7 +68,6 @@ if (!rowRulesEnforced) {
 }
 
 const client = new CoreApiClient();
-const metadata = new MetadataApiClient();
 const CLAIM_URL = `${process.env.TWENTY_API_URL}/s/contacts/claim`;
 const LOST_RACE = "This user is in another agent's follow-ups.";
 const PHIL = 'phil.schiler@apple.dev';
@@ -113,7 +109,6 @@ const DEAL_FIELDS = {
 };
 
 const created: { singular: string; id: string }[] = [];
-const viewIds: string[] = [];
 const linkedMemberIds: string[] = [];
 const previousRoleIdByMemberId = new Map<string, string>();
 let members: { id: string; userEmail: string }[] = [];
@@ -134,20 +129,15 @@ type Scene = {
   actors: AgentActor[];
 };
 
-// One Active campaign over a country segment, with one agent per given member.
+// One Active campaign keyed by a country text, with one agent per given member.
 const setUpScene = async (
   memberIds: string[],
-  options: { startsAt?: string; country?: string; reuseSegmentOf?: Scene } = {},
+  options: { startsAt?: string; country?: string } = {},
 ): Promise<Scene> => {
   const country = options.country ?? `CL-${randomUUID()}`;
-  const viewId = await createSegmentView([{ fieldName: 'country', operand: 'CONTAINS', value: country }]);
-
-  viewIds.push(viewId);
-
-  const segmentId = await track('Segment', createSegment(client, viewId));
   const campaignId = await track('Campaign', createCampaign(client, { startsAt: options.startsAt ?? '2026-01-01' }));
 
-  await track('CampaignSegment', addSegmentToCampaign(client, campaignId, segmentId));
+  registerCampaignCountry(country, campaignId);
 
   const actors: AgentActor[] = [];
 
@@ -160,7 +150,7 @@ const setUpScene = async (
     actors.push({ memberId, agentId, name: agentId });
   }
 
-  await runEligibilityRefresh(new Date(), client, metadata);
+  await runEligibilityRefresh(new Date(), client);
 
   return { country, campaignId, actors };
 };
@@ -175,7 +165,11 @@ const newContact = async (country: string) => {
     }),
   );
 
-  await recomputeContactEligibility(client, await loadEligibilityPlan(client, metadata), personId);
+  for (const linkId of await addContactToCountryCampaigns(client, country, personId)) {
+    created.push({ singular: 'CampaignContact', id: linkId });
+  }
+
+  await recomputeContactEligibility(client, await loadEligibilityPlan(client), personId);
 
   return personId;
 };
@@ -256,7 +250,7 @@ const updateRecordsWhereContactOwner = async (personId: string, actor: AgentActo
 };
 
 const claimNow = async (actor: AgentActor, personId: string) => {
-  const result = await claimContact({ client, metadata, actor, personId, now: new Date() });
+  const result = await claimContact({ client, actor, personId, now: new Date() });
 
   created.push({ singular: 'Opportunity', id: result.dealId });
 
@@ -339,9 +333,6 @@ afterEach(async () => {
     await softDelete(client, singular, id);
   }
 
-  for (const id of viewIds.splice(0)) {
-    await deleteView(id);
-  }
 });
 
 beforeAll(async () => {
@@ -394,16 +385,11 @@ describe('claim (S1, S4)', () => {
 
   it('credits the earliest started Active campaign of the agent', async () => {
     const earlier = await setUpScene([memberIdOf(PHIL)], { startsAt: '2026-01-01' });
-    const viewId = await createSegmentView([{ fieldName: 'country', operand: 'CONTAINS', value: earlier.country }]);
-
-    viewIds.push(viewId);
-
-    const segmentId = await track('Segment', createSegment(client, viewId));
     const laterCampaignId = await track('Campaign', createCampaign(client, { startsAt: '2026-06-01' }));
 
-    await track('CampaignSegment', addSegmentToCampaign(client, laterCampaignId, segmentId));
+    registerCampaignCountry(earlier.country, laterCampaignId);
     await track('CampaignAgent', addAgentToCampaign(client, laterCampaignId, earlier.actors[0].agentId));
-    await runEligibilityRefresh(new Date(), client, metadata);
+    await runEligibilityRefresh(new Date(), client);
 
     const personId = await newContact(earlier.country);
 
@@ -653,7 +639,7 @@ describe.skipIf(!PG_URL)('claim race (S4)', () => {
     for (let run = 0; run < RACE_RUNS; run += 1) {
       const personId = await newContact(scene.country);
       const outcomes = await Promise.allSettled(
-        scene.actors.map((actor) => claimContact({ client, metadata, actor, personId, now: new Date() })),
+        scene.actors.map((actor) => claimContact({ client, actor, personId, now: new Date() })),
       );
       const won = outcomes.filter(({ status }) => status === 'fulfilled');
       const lost = outcomes.filter((outcome) => outcome.status === 'rejected') as PromiseRejectedResult[];
@@ -1776,7 +1762,7 @@ describe('owner copies follow every owner change (spec 5)', () => {
   });
 });
 
-describe('segment taken away or campaign ended (S9)', () => {
+describe('campaign ended (S9)', () => {
   it('drops the free contacts from the list at once and keeps the owned ones with their agent', async () => {
     const scene = await setUpScene([memberIdOf(PHIL)]);
     const [actor] = scene.actors;
@@ -1788,7 +1774,7 @@ describe('segment taken away or campaign ended (S9)', () => {
     const now = new Date();
 
     await endCampaignNow(client, scene.campaignId, now);
-    await runEligibilityRefresh(now, client, metadata);
+    await runEligibilityRefresh(now, client);
 
     for (const personId of free) {
       expect(await eligibleOf(personId)).toEqual([]);

@@ -1,17 +1,13 @@
 import { randomUUID } from 'crypto';
 import { CoreApiClient } from 'twenty-client-sdk/core';
-import { MetadataApiClient } from 'twenty-client-sdk/metadata';
 
 import { runEligibilityRefresh } from '../src/logic-functions/utils/refresh-eligibility.util';
 import { createRecord, listRecords } from '../src/logic-functions/utils/records.util';
 import {
   addAgentToCampaign,
-  addSegmentToCampaign,
+  addContactToCampaign,
   createAgent,
   createCampaign,
-  createSegment,
-  createSegmentView,
-  deleteView,
   linkMemberToAgent,
   listMembers,
   softDelete,
@@ -20,7 +16,6 @@ import {
 export const E2E_USER_EMAIL = 'tim@apple.dev';
 
 const client = new CoreApiClient();
-const metadata = new MetadataApiClient();
 
 export type Scene = {
   memberId: string;
@@ -28,7 +23,6 @@ export type Scene = {
   personId: string;
   personName: string;
   created: { singular: string; id: string }[];
-  viewId: string;
 };
 
 // One eligible free contact in a campaign the e2e user's Agent belongs to.
@@ -42,12 +36,7 @@ export const createScene = async (): Promise<Scene> => {
     return resolved;
   };
   const memberId = (await listMembers(client)).find(({ userEmail }) => userEmail === E2E_USER_EMAIL)!.id;
-  const country = `E2E-${randomUUID()}`;
-  const viewId = await createSegmentView([{ fieldName: 'country', operand: 'CONTAINS', value: country }]);
-  const segmentId = await track('Segment', createSegment(client, viewId));
   const campaignId = await track('Campaign', createCampaign(client, { startsAt: '2026-01-01' }));
-
-  await track('CampaignSegment', addSegmentToCampaign(client, campaignId, segmentId));
 
   const agentId = await track('Agent', createAgent(client, `E2E agent ${randomUUID().slice(0, 6)}`));
 
@@ -57,15 +46,17 @@ export const createScene = async (): Promise<Scene> => {
   const lastName = randomUUID().slice(0, 8);
   const personId = await track(
     'Person',
-    createRecord(client, 'Person', { name: { firstName: 'Eetoe', lastName }, platformUserId: `u_${randomUUID()}`, country }),
+    createRecord(client, 'Person', { name: { firstName: 'Eetoe', lastName }, platformUserId: `u_${randomUUID()}` }),
   );
 
-  await runEligibilityRefresh(new Date(), client, metadata);
+  await track('CampaignContact', addContactToCampaign(client, campaignId, personId));
 
-  return { memberId, agentId, personId, personName: `Eetoe ${lastName}`, created, viewId };
+  await runEligibilityRefresh(new Date(), client);
+
+  return { memberId, agentId, personId, personName: `Eetoe ${lastName}`, created };
 };
 
-export const cleanUpScene = async ({ memberId, personId, created, viewId }: Scene) => {
+export const cleanUpScene = async ({ memberId, personId, created }: Scene) => {
   await linkMemberToAgent(client, memberId, null);
 
   for (const collection of ['opportunities', 'calls'] as const) {
@@ -77,6 +68,4 @@ export const cleanUpScene = async ({ memberId, personId, created, viewId }: Scen
   for (const { singular, id } of [...created].reverse()) {
     await softDelete(client, singular, id).catch(() => undefined);
   }
-
-  await deleteView(viewId);
 };

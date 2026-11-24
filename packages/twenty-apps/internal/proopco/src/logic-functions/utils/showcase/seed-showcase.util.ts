@@ -90,12 +90,6 @@ const stage = async <TResult>(label: string, run: () => Promise<TResult>): Promi
   }
 };
 
-const queryMetadata = async <TData>(metadata: MetadataApiClient, selection: Record<string, unknown>) =>
-  (await metadata.query(selection as never)) as unknown as TData;
-
-const mutateMetadata = async <TData>(metadata: MetadataApiClient, selection: Record<string, unknown>) =>
-  (await metadata.mutation(selection as never)) as unknown as TData;
-
 export const findShowcaseRunId = async (client: RecordsClient) => {
   const [person] = await listRecords<{ platformUserId: string }>(
     client,
@@ -218,33 +212,6 @@ const ensureContacts = async (context: SeedContext) => {
   }
 };
 
-const ensureSegmentView = async (context: SeedContext, name: string, country: string) => {
-  const { objects } = await queryMetadata<{
-    objects: { edges: { node: { id: string; nameSingular: string; fieldsList: { id: string; name: string }[] } }[] };
-  }>(context.metadata, {
-    objects: { __args: { paging: { first: 200 } }, edges: { node: { id: true, nameSingular: true, fieldsList: { id: true, name: true } } } },
-  });
-  const person = objects.edges.find(({ node }) => node.nameSingular === 'person')?.node;
-  const countryField = person?.fieldsList.find((field) => field.name === 'country');
-
-  if (!isDefined(person) || !isDefined(countryField)) {
-    throw new Error('The person country field was not found');
-  }
-
-  const { createView } = await mutateMetadata<{ createView: { id: string } }>(context.metadata, {
-    createView: { __args: { input: { name, icon: 'IconFilter', objectMetadataId: person.id } }, id: true },
-  });
-
-  await mutateMetadata(context.metadata, {
-    createViewFilter: {
-      __args: { input: { viewId: createView.id, fieldMetadataId: countryField.id, operand: 'CONTAINS', value: country } },
-      id: true,
-    },
-  });
-
-  return createView.id;
-};
-
 const ensureNamed = async (context: SeedContext, collection: string, name: string, create: () => Promise<string>) => {
   const [existing] = await listRecords<{ id: string }>(context.client, collection, { name: { eq: name } }, {}, 1);
 
@@ -252,22 +219,19 @@ const ensureNamed = async (context: SeedContext, collection: string, name: strin
 };
 
 const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes: Codes) => {
-  const segmentIds: Record<'A' | 'B', string> = { A: '', B: '' };
+  const contactIdsOf = async (groups: ('A' | 'B')[]) =>
+    (
+      await listRecords<{ id: string }>(
+        context.client,
+        'people',
+        { country: { in: groups.map((group) => showcaseCountryOf(context.runId, group)) } },
+        {},
+      )
+    ).map(({ id }) => id);
 
-  for (const group of ['A', 'B'] as const) {
-    const name = `${SHOWCASE_NAME_PREFIX}${group === 'A' ? 'Iran' : 'Emirates'} ${context.runId}`;
-
-    segmentIds[group] = await ensureNamed(context, 'segments', name, async () =>
-      createRecord(context.client, 'Segment', {
-        name,
-        viewId: await ensureSegmentView(context, name, showcaseCountryOf(context.runId, group)),
-      }),
-    );
-  }
-
-  const linkCampaign = async (campaignId: string, segments: string[], codeIds: string[]) => {
-    for (const segmentId of segments) {
-      await createRecord(context.client, 'CampaignSegment', { campaignId, segmentId });
+  const linkCampaign = async (campaignId: string, contactIds: string[], codeIds: string[]) => {
+    for (const contactId of contactIds) {
+      await createRecord(context.client, 'CampaignContact', { campaignId, contactId });
     }
 
     for (const { agentId } of agents) {
@@ -288,7 +252,7 @@ const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes
       cooldownDays: 14,
     });
 
-    await linkCampaign(id, [segmentIds.A, segmentIds.B], [codes.campaign.id]);
+    await linkCampaign(id, await contactIdsOf(['A', 'B']), [codes.campaign.id]);
 
     return id;
   });
@@ -299,12 +263,12 @@ const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes
       cooldownDays: 30,
     });
 
-    await linkCampaign(id, [segmentIds.B], []);
+    await linkCampaign(id, await contactIdsOf(['B']), []);
 
     return id;
   });
 
-  await runEligibilityRefresh(context.now, context.client, context.metadata);
+  await runEligibilityRefresh(context.now, context.client);
 };
 
 const findPerson = async (context: SeedContext, index: number) => {
@@ -373,7 +337,7 @@ const runScript = async (context: SeedContext, script: ShowcaseScript, agents: A
 
   if (!isDefined(person.ownerId) && person.lifecycleStage === 'FREE') {
     await attempt(context, `${label} claim`, () =>
-      claimContact({ client: context.client, metadata: context.metadata, actor, personId: person.id, now: at(context, script.claimAt) }),
+      claimContact({ client: context.client, actor, personId: person.id, now: at(context, script.claimAt) }),
     );
   }
 
@@ -541,9 +505,9 @@ export const seedShowcase = async ({
   await stage('Supervisor actions', () => runSupervisorActions(context, agents));
   await stage('Purchases and incomes', () => runMoney(context, agents));
   await attempt(context, 'close expired deals', async () =>
-    closeExpiredDeals(context.client, await loadEligibilityPlan(context.client, context.metadata), context.now),
+    closeExpiredDeals(context.client, await loadEligibilityPlan(context.client), context.now),
   );
-  await stage('Refreshing eligibility', () => runEligibilityRefresh(context.now, context.client, context.metadata));
+  await stage('Refreshing eligibility', () => runEligibilityRefresh(context.now, context.client));
 
   return { runId: context.runId, agents: agents.length, contacts: SHOWCASE_CONTACT_COUNT, warnings: context.warnings };
 };

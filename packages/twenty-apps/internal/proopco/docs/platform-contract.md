@@ -143,7 +143,7 @@ Full snapshot of one user. The CRM keeps the newest by `updatedAt` (last write w
 | `isReferred` | boolean | yes | |
 | `lastLoginAt` | timestamp or null | **no** | changes on every login, so send it only in the nightly snapshot. Omitted = unchanged; `null` = never logged in. |
 
-These are the 16 attributes Supervisors can build segments on. A new segment attribute needs one new field here (minor version bump) and one new CRM field.
+These are the 16 attributes Supervisors filter People on before adding them to a campaign list. A new attribute needs one new field here (minor version bump) and one new CRM field.
 
 `occurredAt` on the envelope equals `updatedAt` for this type.
 
@@ -325,10 +325,11 @@ From Twenty's self-host guides (setup, security, Docker Compose, upgrade guide).
 
 - [ ] Daily `pg_dump` backups, and one restore tested before go-live.
 - [ ] **Never uninstall the app in prod.** Uninstalling deletes its objects and every row in them: calls, deals, agents, purchases, incomes, the audit log.
+- [ ] Before every build, publish or test run: the app builds against this fork's `twenty-ui`, `twenty-sdk` and `twenty-client-sdk` (Yarn `portal:` dependencies), so build them first from the repo root: `npx nx run-many -t build -p twenty-shared twenty-ui twenty-client-sdk twenty-sdk`.
 - [ ] Before every upgrade: take a `pg_dump`, run `twenty app plan` against prod and read the `to destroy` list. A release that stops declaring an object or field drops its data.
 - [ ] Watch rate limits. Twenty allows the app 500 API calls per minute in its own name (`APPLICATION_API_RATE_LIMITING_LIMIT`, adjustable in Admin Panel → Configuration Variables). Rejections show on the app's Monitoring page and in Settings → General → Logs as `API_RATE_LIMIT`. A rejected call is retried on the next sweeper tick without using up an event's or an operation's five attempts.
 - [ ] Failed platform events: a row that failed five times on a real error is no longer retried and is flagged for review. Fix the cause, then the technical admin sets **Attempts** back to `0` on the row in the Failed platform events view; the sweeper picks it up within a minute. Full Admins can read these rows but not edit them.
-- [ ] Campaign, segment and agent changes queue one full eligibility pass, run about a minute after the last change. A contact can take up to that long to appear in or leave an Agent's Contact list.
+- [ ] Campaign, campaign list and agent changes queue one full eligibility pass, run about a minute after the last change. A contact can take up to that long to appear in or leave an Agent's Contact list.
 
 ## 7. Open questions for the platform team
 

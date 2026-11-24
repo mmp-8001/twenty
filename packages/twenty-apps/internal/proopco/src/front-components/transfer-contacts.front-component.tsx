@@ -46,7 +46,7 @@ const TransferContacts = () => {
           edges: { node: { id: true, name: true } },
         },
       })
-      .then((result) => {
+      .then((result: unknown) => {
         const connection = (result as unknown as { agents?: { edges?: { node: AgentOption }[] } }).agents;
 
         setAgents((connection?.edges ?? []).map(({ node }) => node));

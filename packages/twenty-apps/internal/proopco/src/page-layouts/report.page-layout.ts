@@ -25,7 +25,8 @@ export default definePageLayout({
           heightBehavior: 'TAB_VIEWPORT',
           configuration: {
             configurationType: 'FRONT_COMPONENT',
-            frontComponentUniversalIdentifier: REPORT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
+            frontComponentUniversalIdentifier:
+              REPORT_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
           },
         },
       ],

@@ -29,7 +29,7 @@ const EditCallNote = () => {
   useEffect(() => {
     new CoreApiClient()
       .query({ calls: { __args: { filter: { id: { eq: callId } } }, edges: { node: { note: true } } } })
-      .then((result) => {
+      .then((result: unknown) => {
         const edges = (result as unknown as { calls?: { edges?: { node: { note: string | null } }[] } }).calls?.edges;
 
         setNote(edges?.[0]?.node.note ?? '');

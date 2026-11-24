@@ -7,19 +7,20 @@ import {
   ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
   AWAITING_PAYMENT_NAV_UNIVERSAL_IDENTIFIER,
   AWAITING_PAYMENT_VIEW_UNIVERSAL_IDENTIFIER,
+  COMMISSION_AND_INCOME_NAV_UNIVERSAL_IDENTIFIER,
   FULL_ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
   SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
-import { visibleToRoles } from 'src/navigation-menu-items/utils/visible-to-roles.util';
 
 export default defineNavigationMenuItem({
   universalIdentifier: AWAITING_PAYMENT_NAV_UNIVERSAL_IDENTIFIER,
-  position: -11,
+  position: 1,
   type: NavigationMenuItemType.VIEW,
   viewUniversalIdentifier: AWAITING_PAYMENT_VIEW_UNIVERSAL_IDENTIFIER,
-  ...visibleToRoles(
+  folderUniversalIdentifier: COMMISSION_AND_INCOME_NAV_UNIVERSAL_IDENTIFIER,
+  visibleToRoleUniversalIdentifiers: [
     SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
     FULL_ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
     ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
-  ),
+  ],
 });

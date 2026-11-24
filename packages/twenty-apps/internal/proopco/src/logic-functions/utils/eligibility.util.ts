@@ -5,18 +5,11 @@ import {
   updateRecordsWhere,
   type RecordsClient,
 } from 'src/logic-functions/utils/records.util';
-import {
-  readSegmentRule,
-  type MetadataClient,
-} from 'src/logic-functions/utils/read-segment-rule.util';
 
 const WRITE_BATCH_SIZE = 100;
 
 type Connection<TNode> = { edges?: { node?: TNode }[] };
-type SegmentLink = {
-  campaignId: string;
-  segment?: { viewId?: string | null; isActive?: boolean } | null;
-};
+type ContactLink = { campaignId: string; contactId: string | null };
 type AgentLink = { campaignId: string; agentId: string | null };
 type AgentRow = {
   isActive?: boolean;
@@ -24,13 +17,13 @@ type AgentRow = {
   members?: Connection<{ id: string }>;
 };
 
-// One entry per Active campaign that can grant eligibility: the members it grants to, and a Person filter per valid segment.
+// One entry per Active campaign that can grant eligibility: the members it grants to, and the contacts on its list.
 export type EligibilityPlan = {
   campaignId: string;
   startsAt: string;
   createdAt: string;
   memberIds: string[];
-  segmentFilters: Record<string, unknown>[];
+  contactIds: string[];
 }[];
 
 const nodesOf = <TNode>(connection?: Connection<TNode>) =>
@@ -38,7 +31,6 @@ const nodesOf = <TNode>(connection?: Connection<TNode>) =>
 
 export const loadEligibilityPlan = async (
   client: RecordsClient,
-  metadata: MetadataClient,
 ): Promise<EligibilityPlan> => {
   const campaigns = await listRecords<{ id: string; startsAt: string; createdAt: string }>(
     client,
@@ -53,9 +45,9 @@ export const loadEligibilityPlan = async (
 
   const campaignFilter = { campaignId: { in: campaigns.map(({ id }) => id) } };
   // Two queries: the API refuses a one-to-many nested in another one-to-many.
-  const segmentLinks = await listRecords<SegmentLink>(client, 'campaignSegments', campaignFilter, {
+  const contactLinks = await listRecords<ContactLink>(client, 'campaignContacts', campaignFilter, {
     campaignId: true,
-    segment: { id: true, viewId: true, isActive: true },
+    contactId: true,
   });
   const agentLinks = await listRecords<AgentLink>(client, 'campaignAgents', campaignFilter, {
     campaignId: true,
@@ -72,7 +64,6 @@ export const loadEligibilityPlan = async (
       )
     ).map((agent) => [agent.id, agent]),
   );
-  const ruleByViewId = new Map<string, Record<string, unknown> | null>();
   const plan: EligibilityPlan = [];
 
   for (const { id: campaignId, startsAt, createdAt } of campaigns) {
@@ -81,28 +72,17 @@ export const loadEligibilityPlan = async (
       .map(({ agentId }) => (isDefined(agentId) ? agentById.get(agentId) : undefined))
       .filter((agent) => isDefined(agent) && agent.isActive && !isDefined(agent.frozenSince))
       .flatMap((agent) => nodesOf(agent?.members).map(({ id }) => id));
-    const segmentFilters: Record<string, unknown>[] = [];
+    const contactIds = [
+      ...new Set(
+        contactLinks
+          .filter((link) => link.campaignId === campaignId)
+          .map(({ contactId }) => contactId)
+          .filter(isDefined),
+      ),
+    ];
 
-    for (const { segment } of segmentLinks.filter((link) => link.campaignId === campaignId)) {
-      if (!segment?.isActive || !segment.viewId) {
-        continue;
-      }
-
-      if (!ruleByViewId.has(segment.viewId)) {
-        const rule = await readSegmentRule(metadata, segment.viewId);
-
-        ruleByViewId.set(segment.viewId, rule.isValid ? rule.filter : null);
-      }
-
-      const filter = ruleByViewId.get(segment.viewId);
-
-      if (isDefined(filter)) {
-        segmentFilters.push(filter);
-      }
-    }
-
-    if (memberIds.length > 0 && segmentFilters.length > 0) {
-      plan.push({ campaignId, startsAt, createdAt, memberIds, segmentFilters });
+    if (memberIds.length > 0 && contactIds.length > 0) {
+      plan.push({ campaignId, startsAt, createdAt, memberIds, contactIds });
     }
   }
 
@@ -132,19 +112,24 @@ const writeEligibility = async (
 
 type EligibilityRow = { id: string; eligibleMemberIds: string[] | null };
 
-// Full pass: members come only from Free contacts matching a segment of an Active campaign.
+// Full pass: members come only from Free contacts on the list of an Active campaign.
 export const recomputeAllEligibility = async (
   client: RecordsClient,
   plan: EligibilityPlan,
 ): Promise<number> => {
   const desired = new Map<string, Set<string>>();
 
-  for (const { memberIds, segmentFilters } of plan) {
-    for (const segmentFilter of segmentFilters) {
+  for (const { memberIds, contactIds } of plan) {
+    for (let start = 0; start < contactIds.length; start += WRITE_BATCH_SIZE) {
       const matches = await listRecords<{ id: string }>(
         client,
         'people',
-        { and: [segmentFilter, { lifecycleStage: { eq: 'FREE' } }] },
+        {
+          and: [
+            { id: { in: contactIds.slice(start, start + WRITE_BATCH_SIZE) } },
+            { lifecycleStage: { eq: 'FREE' } },
+          ],
+        },
         {},
       );
 
@@ -214,16 +199,8 @@ export const recomputeContactEligibility = async (
   const members = new Set<string>();
 
   if (person.lifecycleStage === 'FREE') {
-    for (const { memberIds, segmentFilters } of plan) {
-      const matches = await listRecords<{ id: string }>(
-        client,
-        'people',
-        { and: [{ id: { eq: personId } }, { or: segmentFilters }] },
-        {},
-        1,
-      );
-
-      if (matches.length > 0) {
+    for (const { memberIds, contactIds } of plan) {
+      if (contactIds.includes(personId)) {
         memberIds.forEach((memberId) => members.add(memberId));
       }
     }
