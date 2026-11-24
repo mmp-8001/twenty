@@ -82,6 +82,7 @@ export const buildDefaultLayoutNavigationMenuItemsToCreate = ({
     nativePageKey: null,
     builtInSectionKey,
     visibleItemLimit: null,
+    visibleToRoleUniversalIdentifiers: null,
     isActive: true,
     overrides: null,
     userWorkspaceId: null,
