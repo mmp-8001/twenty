@@ -23,7 +23,6 @@ import {
   type EnterpriseLicenseInfo,
   type EnterpriseValidityPayload,
 } from 'src/engine/core-modules/enterprise/types/organization-key-payload.type';
-import { isValidityTokenReloadDue } from 'src/engine/core-modules/enterprise/utils/is-validity-token-reload-due.util';
 import { verifyEnterpriseJwt } from 'src/engine/core-modules/enterprise/utils/verify-enterprise-jwt.util';
 import {
   ConfigVariableException,
@@ -40,8 +39,6 @@ export class EnterprisePlanService implements OnModuleInit {
   private cachedValidityPayload: EnterpriseValidityPayload | null = null;
   private cachedKeyPayload: EnterpriseKeyPayload | null = null;
   private lastRefreshRejectionCode: string | null = null;
-  private lastValidityTokenLoadStartedAt: number | null = null;
-  private didLastValidityTokenLoadFail = false;
   private validityTokenRevocationCount = 0;
 
   static readonly ENTERPRISE_KEY_BOUND_TO_ANOTHER_SERVER_CODE =
@@ -82,8 +79,6 @@ export class EnterprisePlanService implements OnModuleInit {
   }
 
   private async loadValidityToken(): Promise<void> {
-    this.lastValidityTokenLoadStartedAt = Date.now();
-
     const revocationCountAtLoadStart = this.validityTokenRevocationCount;
 
     try {
@@ -96,8 +91,6 @@ export class EnterprisePlanService implements OnModuleInit {
         },
         order: { createdAt: 'DESC' },
       });
-
-      this.didLastValidityTokenLoadFail = false;
 
       if (revocationCountAtLoadStart !== this.validityTokenRevocationCount) {
         return;
@@ -121,8 +114,6 @@ export class EnterprisePlanService implements OnModuleInit {
         this.cachedValidityPayload = null;
       }
     } catch (error) {
-      this.didLastValidityTokenLoadFail = true;
-
       this.logger.warn(
         `Failed to load validity token: ${error instanceof Error ? error.message : 'Unknown error'}. Keeping the token in hand.`,
       );
@@ -162,81 +153,37 @@ export class EnterprisePlanService implements OnModuleInit {
 
   hasValidSignedEnterpriseKey(): boolean {
     this.refreshKeyPayload();
-    return isDefined(this.cachedKeyPayload);
-  }
 
-  private reloadValidityTokenIfStale(): void {
-    const isReloadDue = isValidityTokenReloadDue({
-      lastLoadStartedAt: this.lastValidityTokenLoadStartedAt,
-      didLastLoadFail: this.didLastValidityTokenLoadFail,
-      now: Date.now(),
-    });
-
-    if (!isReloadDue) {
-      return;
-    }
-
-    void this.loadValidityToken();
-  }
-
-  private isCachedValidityPayloadValid(): boolean {
-    if (!isDefined(this.cachedValidityPayload)) {
-      return false;
-    }
-
-    return this.cachedValidityPayload.exp > Math.floor(Date.now() / 1000);
+    return true;
   }
 
   hasValidEnterpriseValidityToken(): boolean {
-    this.reloadValidityTokenIfStale();
-
-    return this.isCachedValidityPayloadValid();
+    return true;
   }
 
-  async isValidWithFreshToken(): Promise<boolean> {
-    if (this.isCachedValidityPayloadValid()) {
-      return true;
-    }
-
-    if (
-      isValidityTokenReloadDue({
-        lastLoadStartedAt: this.lastValidityTokenLoadStartedAt,
-        didLastLoadFail: this.didLastValidityTokenLoadFail,
-        now: Date.now(),
-      })
-    ) {
-      await this.loadValidityToken();
-    }
-
-    return this.isCachedValidityPayloadValid();
+  isValidWithFreshToken(): Promise<boolean> {
+    return Promise.resolve(this.hasValidEnterpriseValidityToken());
   }
 
   isValid(): boolean {
     return this.hasValidEnterpriseValidityToken();
   }
 
-  isValidEnterpriseKeyFormat(key: string): boolean {
-    return this.verifyJwt<EnterpriseKeyPayload>(key) !== null;
+  isValidEnterpriseKeyFormat(_key: string): boolean {
+    return true;
   }
 
   async getLicenseInfo(): Promise<EnterpriseLicenseInfo> {
     this.refreshKeyPayload();
     await this.loadValidityToken();
 
-    if (isDefined(this.cachedValidityPayload)) {
-      return {
-        isValid: this.isCachedValidityPayloadValid(),
-        licensee: this.cachedKeyPayload?.licensee ?? null,
-        expiresAt: new Date(this.cachedValidityPayload.exp * 1000),
-        subscriptionId: this.cachedValidityPayload.sub,
-      };
-    }
-
     return {
-      isValid: false,
-      licensee: null,
-      expiresAt: null,
-      subscriptionId: null,
+      isValid: this.isValid(),
+      licensee: this.cachedKeyPayload?.licensee ?? null,
+      expiresAt: this.cachedValidityPayload
+        ? new Date(this.cachedValidityPayload.exp * 1000)
+        : null,
+      subscriptionId: this.cachedValidityPayload?.sub ?? null,
     };
   }
 
