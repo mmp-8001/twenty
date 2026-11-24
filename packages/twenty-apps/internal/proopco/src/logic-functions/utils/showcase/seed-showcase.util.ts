@@ -37,13 +37,19 @@ import {
   platformUserIdOf,
   purchaseEventOf,
   runIdOfPlatformUserId,
+  SHOWCASE_ACTIVE_CAMPAIGN_NAME,
   SHOWCASE_CONTACT_COUNT,
-  SHOWCASE_NAME_PREFIX,
+  SHOWCASE_FALLBACK_AGENT_NAME,
+  SHOWCASE_OTHER_REASON_TEXT,
   SHOWCASE_PLATFORM_USER_PREFIX,
+  SHOWCASE_RELEASE_REASON,
+  SHOWCASE_SCHEDULED_CAMPAIGN_NAME,
   SHOWCASE_SCRIPTS,
+  SHOWCASE_TRANSFER_REASON,
   showcaseCodeOf,
   showcaseCountryOf,
   showcaseKey,
+  showcaseNoteOf,
   UNATTRIBUTED_PURCHASE_INDEX,
   type ShowcaseCall,
   type ShowcaseScript,
@@ -103,7 +109,7 @@ export const findShowcaseRunId = async (client: RecordsClient) => {
 };
 
 const memberName = (name: { firstName: string; lastName: string } | null) =>
-  `${name?.firstName ?? ''} ${name?.lastName ?? ''}`.trim() || 'Agent';
+  `${name?.firstName ?? ''} ${name?.lastName ?? ''}`.trim() || SHOWCASE_FALLBACK_AGENT_NAME;
 
 const ensureAgents = async (context: SeedContext): Promise<AgentActor[]> => {
   const members = await listRecords<{
@@ -112,29 +118,41 @@ const ensureAgents = async (context: SeedContext): Promise<AgentActor[]> => {
     agent: { id: string; name: string } | null;
   }>(context.client, 'workspaceMembers', {}, { name: { firstName: true, lastName: true }, agent: { id: true, name: true } });
   const roles = await loadMemberRoleIdentifiers(context.metadata);
+  const actsAsAgent = (memberId: string) =>
+    (roles.get(memberId) ?? []).some((role) => [AGENT_ROLE_UNIVERSAL_IDENTIFIER, SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER].includes(role));
+  const actorOf = (memberId: string, agent: { id: string; name: string }): AgentActor => ({ memberId, agentId: agent.id, name: agent.name });
   const actors: AgentActor[] = members
-    .filter(({ agent }) => agent?.name.startsWith(SHOWCASE_NAME_PREFIX))
-    .map(({ id, agent }) => ({ memberId: id, agentId: agent!.id, name: agent!.name }));
-  const spare = members.filter(
-    ({ id, agent }) =>
-      !isDefined(agent) &&
-      (roles.get(id) ?? []).some((role) => [AGENT_ROLE_UNIVERSAL_IDENTIFIER, SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER].includes(role)),
-  );
+    .filter(({ id, agent }) => isDefined(agent) && actsAsAgent(id))
+    .slice(0, MAX_SHOWCASE_AGENTS)
+    .map(({ id, agent }) => actorOf(id, agent!));
+  const spare = members.filter(({ id, agent }) => !isDefined(agent) && actsAsAgent(id));
   const callerMember = members.find(({ id }) => id === context.caller.memberId);
 
-  // Without spare members the showcase still shows one agent's work, through the caller.
-  if (actors.length === 0 && spare.length === 0 && isDefined(callerMember) && !isDefined(callerMember.agent)) {
-    spare.push(callerMember);
+  // Without agent members the showcase still shows one agent's work, through the caller.
+  if (actors.length === 0 && spare.length === 0 && isDefined(callerMember)) {
+    if (isDefined(callerMember.agent)) {
+      actors.push(actorOf(callerMember.id, callerMember.agent));
+    } else {
+      spare.push(callerMember);
+    }
   }
 
+  const candidates = spare.slice(0, Math.max(0, MAX_SHOWCASE_AGENTS - actors.length));
   // An earlier run may have stopped between creating an Agent and linking it.
   const linkedAgentIds = new Set(members.map(({ agent }) => agent?.id).filter(isDefined));
   const unlinked = (
-    await listRecords<{ id: string; name: string }>(context.client, 'agents', { name: { like: `${SHOWCASE_NAME_PREFIX}%` } }, { name: true })
+    candidates.length === 0
+      ? []
+      : await listRecords<{ id: string; name: string }>(
+          context.client,
+          'agents',
+          { name: { in: candidates.map((member) => memberName(member.name)) } },
+          { name: true },
+        )
   ).filter(({ id }) => !linkedAgentIds.has(id));
 
-  for (const member of spare.slice(0, Math.max(0, MAX_SHOWCASE_AGENTS - actors.length))) {
-    const name = `${SHOWCASE_NAME_PREFIX}${memberName(member.name)}`;
+  for (const member of candidates) {
+    const name = memberName(member.name);
     const agentId = unlinked.find((agent) => agent.name === name)?.id ?? (await createRecord(context.client, 'Agent', { name }));
 
     await updateRecord(context.client, 'WorkspaceMember', member.id, { agentId });
@@ -174,8 +192,8 @@ const ensureCode = async (
 };
 
 const ensureCodes = async (context: SeedContext): Promise<Codes> => ({
-  campaign: await ensureCode(context, 'D20', 'DISCOUNT', {}),
-  rebuy: await ensureCode(context, 'RESET', 'RESET', { inRebuySet: true }),
+  campaign: await ensureCode(context, 'PAEEZ20', 'DISCOUNT', {}),
+  rebuy: await ensureCode(context, 'RESET15', 'RESET', { inRebuySet: true }),
   retention: await ensureCode(context, 'TWOSTEP', 'TWO_STEP_PAYMENT', { inRetentionSet: true }),
 });
 
@@ -224,7 +242,7 @@ const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes
       await listRecords<{ id: string }>(
         context.client,
         'people',
-        { country: { in: groups.map((group) => showcaseCountryOf(context.runId, group)) } },
+        { country: { in: groups.map(showcaseCountryOf) } },
         {},
       )
     ).map(({ id }) => id);
@@ -242,12 +260,9 @@ const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes
       await createRecord(context.client, 'CampaignCode', { campaignId, codeId });
     }
   };
-  const activeName = `${SHOWCASE_NAME_PREFIX}Autumn ${context.runId}`;
-  const scheduledName = `${SHOWCASE_NAME_PREFIX}Winter ${context.runId}`;
-
-  await ensureNamed(context, 'campaigns', activeName, async () => {
+  await ensureNamed(context, 'campaigns', SHOWCASE_ACTIVE_CAMPAIGN_NAME, async () => {
     const id = await createRecord(context.client, 'Campaign', {
-      name: activeName,
+      name: SHOWCASE_ACTIVE_CAMPAIGN_NAME,
       startsAt: tehranDateOf(at(context, -60 * DAY_MS)),
       cooldownDays: 14,
     });
@@ -256,9 +271,9 @@ const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes
 
     return id;
   });
-  await ensureNamed(context, 'campaigns', scheduledName, async () => {
+  await ensureNamed(context, 'campaigns', SHOWCASE_SCHEDULED_CAMPAIGN_NAME, async () => {
     const id = await createRecord(context.client, 'Campaign', {
-      name: scheduledName,
+      name: SHOWCASE_SCHEDULED_CAMPAIGN_NAME,
       startsAt: tehranDateOf(at(context, 20 * DAY_MS)),
       cooldownDays: 30,
     });
@@ -290,6 +305,7 @@ const callInput = (
   call: ShowcaseCall,
   reasons: Reasons,
   codes: Codes,
+  noteSeed: number,
 ): LogCallInput => {
   const base = { personId, idempotencyKey: showcaseKey(context.runId, 'call', key), technicalStatus: call.status };
 
@@ -300,8 +316,8 @@ const callInput = (
   const answered = {
     ...base,
     reasonIds: [reasons.answered.id],
-    otherReasonText: reasons.answered.requiresText ? 'Showcase' : null,
-    note: 'Showcase call',
+    otherReasonText: reasons.answered.requiresText ? SHOWCASE_OTHER_REASON_TEXT : null,
+    note: showcaseNoteOf(call, noteSeed),
   };
   const codeIds = 'withCode' in call && isDefined(call.withCode) ? [call.withCode === 'CAMPAIGN' ? codes.campaign.id : codes.retention.id] : [];
 
@@ -343,7 +359,7 @@ const runScript = async (context: SeedContext, script: ShowcaseScript, agents: A
 
   for (const [position, call] of script.calls.entries()) {
     await attempt(context, `${label} call ${position}`, () =>
-      logCall(context.client, actor, callInput(context, person.id, `${script.index}-${position}`, call, reasons, codes), at(context, call.at), context.platform),
+      logCall(context.client, actor, callInput(context, person.id, `${script.index}-${position}`, call, reasons, codes, script.index + position), at(context, call.at), context.platform),
     );
   }
 
@@ -369,7 +385,7 @@ const runScript = async (context: SeedContext, script: ShowcaseScript, agents: A
     const call = script.retentionCall;
 
     await attempt(context, `${label} retention call`, () =>
-      logCall(context.client, actor, callInput(context, person.id, `${script.index}-retention`, call, reasons, codes), at(context, call.at), context.platform),
+      logCall(context.client, actor, callInput(context, person.id, `${script.index}-retention`, call, reasons, codes, script.index), at(context, call.at), context.platform),
     );
   }
 
@@ -394,7 +410,7 @@ const runSupervisorActions = async (context: SeedContext, agents: AgentActor[]) 
           caller: context.caller,
           personIds: [person.id],
           toAgentId: agents[1].agentId,
-          reason: 'Showcase: workload balance',
+          reason: SHOWCASE_TRANSFER_REASON,
           now: at(context, transferred.transferAt!),
         }),
       );
@@ -409,7 +425,7 @@ const runSupervisorActions = async (context: SeedContext, agents: AgentActor[]) 
         releaseContacts(auditContext, {
           caller: context.caller,
           personIds: [person.id],
-          reason: 'Showcase: back to the pool',
+          reason: SHOWCASE_RELEASE_REASON,
           now: at(context, released.releaseAt!),
         }),
       );

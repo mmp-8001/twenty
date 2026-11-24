@@ -33,7 +33,7 @@
   "Added": "افزوده‌شده",
   "Added to your follow-ups from {campaign}.": "از کمپین {campaign} به پیگیری‌های شما اضافه شد.",
   "Added to your follow-ups.": "به پیگیری‌های شما اضافه شد.",
-  "Adds about 30 tagged contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them until you run Clear showcase data.": "حدود ۳۰ مخاطب نمایشی با تماس، معامله، کد، خرید و درآمد اضافه می‌شود. کارشناسان، گزارش و فهرست‌ها تا اجرای «پاک کردن داده‌های نمایشی» آن‌ها را نشان می‌دهند.",
+  "Adds about 30 sample contacts with calls, deals, codes, purchases and incomes. Agents, the Report and lists show them like real data.": "حدود ۳۰ مخاطب نمونه با تماس، معامله، کد، خرید و درآمد اضافه می‌شود. کارشناسان، گزارش و فهرست‌ها آن‌ها را مثل داده واقعی نشان می‌دهند.",
   "Admin decision": "تصمیم مدیر",
   "Agent": "کارشناس",
   "Agent deactivated.": "کارشناس غیرفعال شد.",
@@ -80,7 +80,6 @@
   "Choose codes that are offered and not yet activated for this contact.": "کدهایی را انتخاب کنید که پیشنهاد شده‌اند و هنوز برای این مخاطب فعال نشده‌اند.",
   "Choose what the code does.": "کاربرد کد را انتخاب کنید.",
   "Clear": "پاک کردن",
-  "Clear showcase data": "پاک کردن داده‌های نمایشی",
   "Clearing stopped. Run it again to finish.": "پاک کردن متوقف شد. برای تکمیل دوباره اجرا کنید.",
   "Closed": "بسته‌شده",
   "Closed deals": "پرونده‌های بسته‌شده",
@@ -311,7 +310,6 @@
   "commandMenuItem.label": {
     "Add to follow-up": "افزودن به پیگیری",
     "Add to or remove from campaign": "افزودن به کمپین یا حذف از آن",
-    "Clear showcase data": "پاک کردن داده‌های نمایشی",
     "Create code": "ساخت کد",
     "Deactivate agent": "غیرفعال‌سازی کارشناس",
     "Deactivate code": "غیرفعال‌سازی کد",
@@ -332,7 +330,6 @@
   "commandMenuItem.shortLabel": {
     "Add": "افزودن",
     "Campaign": "کمپین",
-    "Clear showcase": "پاک کردن نمایشی",
     "Create code": "ساخت کد",
     "Deactivate agent": "غیرفعال‌سازی کارشناس",
     "Deactivate code": "غیرفعال‌سازی کد",

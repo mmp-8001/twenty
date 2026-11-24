@@ -1,19 +1,64 @@
 import { DAY_MS, HOUR_MS } from 'src/constants/time.constant';
 import { type PlatformEvent } from 'src/logic-functions/utils/parse-platform-envelope.util';
 
-// Every showcase row carries one of these tags so Clear finds exactly what Seed made.
-export const SHOWCASE_NAME_PREFIX = 'Showcase · ';
+// Showcase people carry this platformUserId prefix so a rerun finds the earlier run.
 export const SHOWCASE_PLATFORM_USER_PREFIX = 'showcase_';
-export const SHOWCASE_CODE_PREFIX = 'SHOWCASE-';
 
 export const SHOWCASE_CONTACT_COUNT = 30;
 export const MAX_SHOWCASE_AGENTS = 3;
 
-const FIRST_NAMES = ['علی', 'مریم', 'رضا', 'زهرا', 'حسین', 'فاطمه', 'محمد', 'سارا', 'امیر', 'نگار'];
-const LAST_NAMES = ['رضایی', 'احمدی', 'کریمی', 'حسینی', 'موسوی', 'جعفری', 'صادقی', 'نوری', 'یزدانی'];
+export const SHOWCASE_ACTIVE_CAMPAIGN_NAME = 'جشنواره پاییزه';
+export const SHOWCASE_SCHEDULED_CAMPAIGN_NAME = 'کمپین یلدا';
+export const SHOWCASE_FALLBACK_AGENT_NAME = 'کارشناس';
+export const SHOWCASE_TRANSFER_REASON = 'تعادل بار کاری بین کارشناسان';
+export const SHOWCASE_RELEASE_REASON = 'بازگشت به استخر مشترک';
+export const SHOWCASE_OTHER_REASON_TEXT = 'توضیح بیشتری درباره قوانین برداشت سود خواست.';
+
+const FIRST_NAMES: [string, string][] = [
+  ['علی', 'ali'], ['مریم', 'maryam'], ['رضا', 'reza'], ['زهرا', 'zahra'], ['حسین', 'hossein'],
+  ['فاطمه', 'fatemeh'], ['محمد', 'mohammad'], ['سارا', 'sara'], ['امیر', 'amir'], ['نگار', 'negar'],
+  ['مهدی', 'mahdi'], ['الهام', 'elham'], ['سعید', 'saeed'], ['نرگس', 'narges'], ['پویا', 'pouya'],
+  ['شیما', 'shima'], ['حمید', 'hamid'], ['لیلا', 'leila'], ['کیان', 'kian'], ['آزاده', 'azadeh'],
+  ['بهنام', 'behnam'], ['ترانه', 'taraneh'], ['میلاد', 'milad'], ['یاسمن', 'yasaman'], ['آرش', 'arash'],
+  ['پریسا', 'parisa'], ['فرهاد', 'farhad'], ['مینا', 'mina'], ['سینا', 'sina'], ['هانیه', 'haniyeh'],
+];
+const LAST_NAMES: [string, string][] = [
+  ['رضایی', 'rezaei'], ['احمدی', 'ahmadi'], ['کریمی', 'karimi'], ['حسینی', 'hosseini'], ['موسوی', 'mousavi'],
+  ['جعفری', 'jafari'], ['صادقی', 'sadeghi'], ['نوری', 'nouri'], ['یزدانی', 'yazdani'], ['محمدی', 'mohammadi'],
+  ['قاسمی', 'ghasemi'], ['رحیمی', 'rahimi'], ['اکبری', 'akbari'], ['شریفی', 'sharifi'], ['طاهری', 'taheri'],
+  ['کاظمی', 'kazemi'], ['ابراهیمی', 'ebrahimi'], ['زارعی', 'zarei'], ['فرهادی', 'farhadi'], ['نجفی', 'najafi'],
+  ['امینی', 'amini'], ['بهرامی', 'bahrami'], ['تهرانی', 'tehrani'], ['سلطانی', 'soltani'], ['عباسی', 'abbasi'],
+  ['مرادی', 'moradi'], ['پاکزاد', 'pakzad'], ['خسروی', 'khosravi'], ['وحیدی', 'vahidi'], ['شجاعی', 'shojaei'],
+];
+const EMAIL_DOMAINS = ['gmail.com', 'yahoo.com', 'outlook.com'];
+const PHONE_PREFIXES = ['912', '935', '919', '901', '921'];
 const SOURCES = ['website', 'telegram', 'zoomit'];
 const KYC = ['confirmed', 'pending', 'none', 'confirmed'];
 const STAGES = ['step_1', 'step_2', 'funded', null];
+
+const FOLLOW_UP_NOTES = [
+  'گفت هفته بعد تماس بگیرید.',
+  'به حساب ۵۰ هزار دلاری علاقه دارد، منتظر حقوق این ماه است.',
+  'قوانین چالش را توضیح دادم، درباره حداکثر افت روزانه سؤال داشت.',
+  'سر کار بود، خواست عصر دوباره زنگ بزنم.',
+  'با پراپ دیگری کار می‌کند، قیمت‌ها را مقایسه می‌کند.',
+];
+
+export const showcaseNoteOf = (call: ShowcaseCall, seed: number) => {
+  if ('doNotContact' in call) {
+    return 'خواست دیگر با او تماس نگیریم.';
+  }
+
+  if ('retentionDone' in call) {
+    return 'از حساب فعلی راضی است، کد پرداخت دو مرحله‌ای را برایش فرستادم.';
+  }
+
+  if ('withCode' in call && call.withCode === 'CAMPAIGN') {
+    return 'کد تخفیف جشنواره را فرستادم، گفت امشب خرید می‌کند.';
+  }
+
+  return FOLLOW_UP_NOTES[seed % FOLLOW_UP_NOTES.length];
+};
 
 export const newShowcaseRunId = () => Math.random().toString(36).slice(2, 7);
 
@@ -23,20 +68,28 @@ export const platformUserIdOf = (runId: string, index: number) =>
 export const runIdOfPlatformUserId = (platformUserId: string) =>
   platformUserId.slice(SHOWCASE_PLATFORM_USER_PREFIX.length).split('_')[0];
 
-// Showcase campaign lists are built from this country text.
-export const showcaseCountryOf = (runId: string, group: 'A' | 'B') =>
-  `${group === 'A' ? 'IR' : 'AE'}-SHOWCASE-${runId}`;
+// Showcase campaign lists are built from this country.
+export const showcaseCountryOf = (group: 'A' | 'B') => (group === 'A' ? 'IR' : 'AE');
 
 export const groupOf = (index: number): 'A' | 'B' => (index % 2 === 0 ? 'A' : 'B');
 
-export const showcaseCodeOf = (runId: string, suffix: string) =>
-  `${SHOWCASE_CODE_PREFIX}${runId.toUpperCase()}-${suffix}`;
+// Codes are unique, so the run id keeps a fresh run from colliding with an earlier one.
+export const showcaseCodeOf = (runId: string, name: string) => `${name}-${runId.toUpperCase()}`;
 
 export const showcaseKey = (runId: string, ...parts: (string | number)[]) =>
   ['showcase', runId, ...parts].join('-');
 
+const emailOf = (index: number, birthYear: number) => {
+  const [, first] = FIRST_NAMES[index % FIRST_NAMES.length];
+  const [, last] = LAST_NAMES[index % LAST_NAMES.length];
+  const local = [`${first}.${last}`, `${first}${last}${birthYear}`, `${first[0]}.${last}`][index % 3];
+
+  return `${local}@${EMAIL_DOMAINS[index % EMAIL_DOMAINS.length]}`;
+};
+
 export const contactEventOf = (runId: string, index: number, at: Date): PlatformEvent => {
   const purchaseCount = index % 4 === 0 ? 1 : 0;
+  const birthYear = 1985 + (index % 15);
 
   return {
     eventId: showcaseKey(runId, 'contact', index),
@@ -46,16 +99,16 @@ export const contactEventOf = (runId: string, index: number, at: Date): Platform
     data: {
       platformUserId: platformUserIdOf(runId, index),
       updatedAt: at.toISOString(),
-      firstName: FIRST_NAMES[index % FIRST_NAMES.length],
-      lastName: LAST_NAMES[index % LAST_NAMES.length],
-      phone: `+98912${String(1_000_000 + index * 7919).slice(-7)}`,
-      email: `showcase.${runId}.${index}@example.com`,
+      firstName: FIRST_NAMES[index % FIRST_NAMES.length][0],
+      lastName: LAST_NAMES[index % LAST_NAMES.length][0],
+      phone: `+98${PHONE_PREFIXES[index % PHONE_PREFIXES.length]}${String(1_000_000 + index * 7919).slice(-7)}`,
+      email: emailOf(index, birthYear),
       signupAt: new Date(at.getTime() - (90 + index * 3) * DAY_MS).toISOString(),
       hasPhone: true,
-      country: showcaseCountryOf(runId, groupOf(index)),
+      country: showcaseCountryOf(groupOf(index)),
       registrationSource: SOURCES[index % SOURCES.length],
       kycStatus: KYC[index % KYC.length],
-      birthDate: `${1985 + (index % 15)}-0${1 + (index % 9)}-1${index % 10}`,
+      birthDate: `${birthYear}-0${1 + (index % 9)}-1${index % 10}`,
       activeAccountCount: 1 + (index % 3),
       purchaseCount,
       lastPurchaseAt: purchaseCount > 0 ? new Date(at.getTime() - 120 * DAY_MS).toISOString() : null,
