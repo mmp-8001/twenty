@@ -16,6 +16,8 @@ import {
 import { Tag } from 'twenty-ui/primitives/data-display';
 import { Skeleton } from 'twenty-ui/primitives/feedback';
 import { Button } from 'twenty-ui/primitives/input';
+import { Card as UiCard } from 'twenty-ui/primitives/surfaces';
+import { Heading } from 'twenty-ui/primitives/typography';
 import { THEME_DARK, THEME_LIGHT, ThemeProvider, type ThemeColor } from 'twenty-ui/theme';
 
 import { DAY_MS } from 'src/constants/time.constant';
@@ -147,15 +149,6 @@ const styles: Record<string, CSSProperties> = {
     overflowY: 'auto',
   },
   badges: { display: 'flex', flexWrap: 'wrap', gap: 'var(--t-spacing-2)' },
-  card: {
-    border: '1px solid var(--t-border-color-medium)',
-    borderRadius: 'var(--t-border-radius-md)',
-    padding: 'var(--t-spacing-4)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--t-spacing-3)',
-  },
-  cardTitle: { margin: 0, fontSize: 'var(--t-font-size-md)', fontWeight: 'var(--t-font-weight-semi-bold)' },
   hint: { color: 'var(--t-font-color-tertiary)', fontSize: 'var(--t-font-size-xs)' },
   slots: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 'var(--t-spacing-2)' },
   slot: {
@@ -180,10 +173,14 @@ const styles: Record<string, CSSProperties> = {
 };
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section style={styles.card}>
-    <h3 style={styles.cardTitle}>{title}</h3>
-    {children}
-  </section>
+  <UiCard.Root fullWidth>
+    <UiCard.Header>
+      <Heading level={3} size="md">
+        {title}
+      </Heading>
+    </UiCard.Header>
+    <UiCard.Content style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-3)' }}>{children}</UiCard.Content>
+  </UiCard.Root>
 );
 
 const ContactOverview = () => {
