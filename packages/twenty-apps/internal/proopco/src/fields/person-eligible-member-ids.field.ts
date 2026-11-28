@@ -17,4 +17,5 @@ export default defineField({
   description: 'Members who may claim this contact. Written by the app.',
   icon: 'IconUsersGroup',
   isNullable: true,
+  isAuditLogged: false,
 });

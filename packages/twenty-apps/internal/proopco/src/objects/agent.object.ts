@@ -50,6 +50,7 @@ export default defineObject({
       label: 'Owned contacts count',
       icon: 'IconUsers',
       defaultValue: 0,
+      isAuditLogged: false,
     },
   ],
 });
