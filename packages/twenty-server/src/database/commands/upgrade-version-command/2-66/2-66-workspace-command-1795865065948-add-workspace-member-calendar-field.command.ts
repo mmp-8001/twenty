@@ -14,9 +14,9 @@ import { computeTwentyStandardApplicationAllFlatEntityMaps } from 'src/engine/wo
 import { WorkspaceMigrationBuilderException } from 'src/engine/workspace-manager/workspace-migration/exceptions/workspace-migration-builder-exception';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 
-@RegisteredWorkspaceCommand('2.55.0', 1793694384052)
+@RegisteredWorkspaceCommand('2.66.0', 1795865065948)
 @Command({
-  name: 'upgrade:2-55:add-workspace-member-calendar-field',
+  name: 'upgrade:2-66:add-workspace-member-calendar-field',
   description: 'Add the calendar standard field to workspace members',
 })
 export class AddWorkspaceMemberCalendarFieldCommand extends ProvisionedWorkspaceCommandRunner {

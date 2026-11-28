@@ -1,0 +1,2 @@
+export const ADD_NAVIGATION_MENU_ITEM_VISIBLE_TO_ROLE_UNIVERSAL_IDENTIFIERS_UPGRADE_COMMAND_NAME =
+  '2.66.0_AddNavigationMenuItemVisibleToRoleUniversalIdentifiersFastInstanceCommand_1795865065947';
