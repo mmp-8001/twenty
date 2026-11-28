@@ -1,3 +1,7 @@
+import 'twenty-ui/style.css';
+import 'twenty-ui/theme-dark.css';
+import 'twenty-ui/theme-light.css';
+
 import { useEffect, useState } from 'react';
 import { CoreApiClient } from 'twenty-client-sdk/core';
 import { RestApiClient } from 'twenty-client-sdk/rest';
@@ -5,10 +9,13 @@ import { defineFrontComponent } from 'twenty-sdk/define';
 import {
   enqueueSnackbar,
   msg,
+  useColorScheme,
   useSelectedRecordIds,
   useSelectedRecordsFilter,
   useTranslate,
 } from 'twenty-sdk/front-component';
+import { Button, Radio, RadioGroup, Select } from 'twenty-ui/primitives/input';
+import { THEME_DARK, THEME_LIGHT, ThemeProvider } from 'twenty-ui/theme';
 
 import { type RefusalCode } from 'src/constants/refusal-codes.constant';
 import { CAMPAIGN_CONTACTS_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
@@ -32,6 +39,7 @@ const CampaignContacts = () => {
   const personIds = useSelectedRecordIds();
   const filter = useSelectedRecordsFilter();
   const { t } = useTranslate();
+  const colorScheme = useColorScheme();
   const [campaigns, setCampaigns] = useState<CampaignOption[]>([]);
   const [mode, setMode] = useState<'ADD' | 'REMOVE'>('ADD');
   const [campaignId, setCampaignId] = useState('');
@@ -97,77 +105,64 @@ const CampaignContacts = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.body}>
-        <h2 style={styles.title}>{t(msg('Add to or remove from campaign'))}</h2>
-        <label>
-          <input
-            type="radio"
+    <ThemeProvider colorScheme={colorScheme} theme={colorScheme === 'dark' ? THEME_DARK : THEME_LIGHT}>
+      <div style={styles.container}>
+        <div style={styles.body}>
+          <h2 style={styles.title}>{t(msg('Add to or remove from campaign'))}</h2>
+          <RadioGroup
             name="mode"
-            checked={mode === 'ADD'}
-            onChange={() => setMode('ADD')}
-          />
-          {t(msg('Add to campaign'))}
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="mode"
-            checked={mode === 'REMOVE'}
-            onChange={() => setMode('REMOVE')}
-          />
-          {t(msg('Remove from campaign'))}
-        </label>
-        <div style={styles.hint}>
-          {isSelectAll
-            ? t(msg('Every contact matching the current filter'))
-            : t(msg('{count} contacts selected'), {
-                count: String(personIds.length),
-              })}
+            value={mode}
+            onValueChange={(value) => setMode(value as 'ADD' | 'REMOVE')}
+            aria-label={t(msg('Add to or remove from campaign'))}
+          >
+            <Radio value="ADD">{t(msg('Add to campaign'))}</Radio>
+            <Radio value="REMOVE">{t(msg('Remove from campaign'))}</Radio>
+          </RadioGroup>
+          <div style={styles.hint}>
+            {isSelectAll
+              ? t(msg('Every contact matching the current filter'))
+              : t(msg('{count} contacts selected'), {
+                  count: String(personIds.length),
+                })}
+          </div>
+          <Select.Root value={campaignId} onValueChange={(value) => setCampaignId((value as string | null) ?? '')}>
+            <Select.Trigger aria-label={t(msg('Choose a campaign'))}>
+              <Select.Value>
+                {(value: string) => campaigns.find(({ id }) => id === value)?.name ?? t(msg('Choose a campaign'))}
+              </Select.Value>
+              <Select.Icon />
+            </Select.Trigger>
+            <Select.Portal>
+              <Select.Positioner sideOffset={4} align="start">
+                <Select.Popup>
+                  {campaigns.map((campaign) => (
+                    <Select.Item key={campaign.id} value={campaign.id}>
+                      <Select.ItemText>{campaign.name}</Select.ItemText>
+                      <Select.ItemIndicator />
+                    </Select.Item>
+                  ))}
+                </Select.Popup>
+              </Select.Positioner>
+            </Select.Portal>
+          </Select.Root>
+          <div style={styles.hint}>
+            {t(
+              msg(
+                'The list is saved as it is now. Contacts who match later are not added on their own.',
+              ),
+            )}
+          </div>
         </div>
-        <select
-          style={styles.input}
-          value={campaignId}
-          onChange={(event) => setCampaignId(event.target.value)}
-        >
-          <option value="">{t(msg('Choose a campaign'))}</option>
-          {campaigns.map((campaign) => (
-            <option key={campaign.id} value={campaign.id}>
-              {campaign.name}
-            </option>
-          ))}
-        </select>
-        <div style={styles.hint}>
-          {t(
-            msg(
-              'The list is saved as it is now. Contacts who match later are not added on their own.',
-            ),
-          )}
+        <div style={styles.footer}>
+          <Button variant="outline" color="neutral" onClick={closeFormPanel} disabled={submitting}>
+            {t(msg('Cancel'))}
+          </Button>
+          <Button variant="solid" color="accent" onClick={submit} disabled={campaignId === ''} loading={submitting}>
+            {mode === 'ADD' ? t(msg('Add')) : t(msg('Remove'))}
+          </Button>
         </div>
       </div>
-      <div style={styles.footer}>
-        <button
-          type="button"
-          style={styles.button}
-          onClick={closeFormPanel}
-          disabled={submitting}
-        >
-          {t(msg('Cancel'))}
-        </button>
-        <button
-          type="button"
-          style={{
-            ...styles.button,
-            ...styles.primary,
-            ...(campaignId !== '' && !submitting ? {} : styles.disabled),
-          }}
-          disabled={campaignId === '' || submitting}
-          onClick={submit}
-        >
-          {mode === 'ADD' ? t(msg('Add')) : t(msg('Remove'))}
-        </button>
-      </div>
-    </div>
+    </ThemeProvider>
   );
 };
 

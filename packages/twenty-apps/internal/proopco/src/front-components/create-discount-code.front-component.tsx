@@ -1,11 +1,18 @@
+import 'twenty-ui/style.css';
+import 'twenty-ui/theme-dark.css';
+import 'twenty-ui/theme-light.css';
+
 import { type CSSProperties, useState } from 'react';
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
   enqueueSnackbar,
   msg,
+  useColorScheme,
   useTranslate,
 } from 'twenty-sdk/front-component';
+import { Button, Input, Select } from 'twenty-ui/primitives/input';
+import { THEME_DARK, THEME_LIGHT, ThemeProvider } from 'twenty-ui/theme';
 
 import { TEHRAN_OFFSET_MS } from 'src/constants/time.constant';
 import { type RefusalCode } from 'src/constants/refusal-codes.constant';
@@ -38,28 +45,11 @@ const styles: Record<string, CSSProperties> = {
     flexDirection: 'column',
     gap: 'var(--t-spacing-3)',
   },
-  input: {
-    border: '1px solid var(--t-border-color-medium)',
-    borderRadius: 'var(--t-border-radius-sm)',
-    padding: 'var(--t-spacing-2)',
-    background: 'var(--t-background-secondary)',
-    color: 'var(--t-font-color-primary)',
-    fontFamily: 'var(--t-font-family)',
-    width: '100%',
-    boxSizing: 'border-box',
-  },
-  button: {
-    height: 'var(--t-spacing-8)',
-    borderRadius: 'var(--t-border-radius-sm)',
-    border: '1px solid transparent',
-    background: 'var(--t-color-blue)',
-    color: 'var(--t-font-color-inverted)',
-    cursor: 'pointer',
-  },
 };
 
 const CreateDiscountCode = () => {
   const { t } = useTranslate();
+  const colorScheme = useColorScheme();
   // One key per opened form: a second click repeats the same platform create instead of making another.
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [code, setCode] = useState('');
@@ -87,20 +77,39 @@ const CreateDiscountCode = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <input style={styles.input} value={code} onChange={(event) => setCode(event.target.value)} placeholder={t(msg('Code'))} />
-      <select style={styles.input} value={capability} onChange={(event) => setCapability(event.target.value)}>
-        {CAPABILITIES.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {t(label)}
-          </option>
-        ))}
-      </select>
-      <input type="datetime-local" style={styles.input} value={expiry} onChange={(event) => setExpiry(event.target.value)} />
-      <button type="button" style={styles.button} disabled={submitting || code.trim() === '' || expiry === ''} onClick={save}>
-        {t(msg('Create code'))}
-      </button>
-    </div>
+    <ThemeProvider colorScheme={colorScheme} theme={colorScheme === 'dark' ? THEME_DARK : THEME_LIGHT}>
+      <div style={styles.container}>
+        <Input value={code} onValueChange={setCode} placeholder={t(msg('Code'))} aria-label={t(msg('Code'))} />
+        <Select.Root value={capability} onValueChange={(value) => setCapability((value as string | null) ?? 'DISCOUNT')}>
+          <Select.Trigger aria-label={t(msg('Choose what the code does.'))}>
+            <Select.Value>
+              {(value: string) => {
+                const selected = CAPABILITIES.find((option) => option.value === value);
+
+                return selected === undefined ? '' : t(selected.label);
+              }}
+            </Select.Value>
+            <Select.Icon />
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner sideOffset={4} align="start">
+              <Select.Popup>
+                {CAPABILITIES.map(({ value, label }) => (
+                  <Select.Item key={value} value={value}>
+                    <Select.ItemText>{t(label)}</Select.ItemText>
+                    <Select.ItemIndicator />
+                  </Select.Item>
+                ))}
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+        <Input type="datetime-local" value={expiry} onValueChange={setExpiry} aria-label={t(msg('Choose an expiry in the future.'))} />
+        <Button variant="solid" color="accent" onClick={save} disabled={code.trim() === '' || expiry === ''} loading={submitting}>
+          {t(msg('Create code'))}
+        </Button>
+      </div>
+    </ThemeProvider>
   );
 };
 

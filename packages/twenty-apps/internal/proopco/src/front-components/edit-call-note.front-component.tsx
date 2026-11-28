@@ -1,3 +1,7 @@
+import 'twenty-ui/style.css';
+import 'twenty-ui/theme-dark.css';
+import 'twenty-ui/theme-light.css';
+
 import { useEffect, useState } from 'react';
 import { CoreApiClient } from 'twenty-client-sdk/core';
 import { RestApiClient } from 'twenty-client-sdk/rest';
@@ -5,9 +9,12 @@ import { defineFrontComponent } from 'twenty-sdk/define';
 import {
   enqueueSnackbar,
   msg,
+  useColorScheme,
   useSelectedRecordIds,
   useTranslate,
 } from 'twenty-sdk/front-component';
+import { Button, Textarea } from 'twenty-ui/primitives/input';
+import { THEME_DARK, THEME_LIGHT, ThemeProvider } from 'twenty-ui/theme';
 
 import { type RefusalCode } from 'src/constants/refusal-codes.constant';
 import { EDIT_CALL_NOTE_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
@@ -23,6 +30,7 @@ const ERROR_MESSAGES: Partial<Record<RefusalCode, ReturnType<typeof msg>>> = {
 const EditCallNote = () => {
   const callId = useSelectedRecordIds()[0];
   const { t } = useTranslate();
+  const colorScheme = useColorScheme();
   const [note, setNote] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -50,25 +58,22 @@ const EditCallNote = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <div style={styles.body}>
-        <h2 style={styles.title}>{t(msg('Edit note'))}</h2>
-        <textarea style={styles.input} value={note ?? ''} disabled={note === null} onChange={(event) => setNote(event.target.value)} />
+    <ThemeProvider colorScheme={colorScheme} theme={colorScheme === 'dark' ? THEME_DARK : THEME_LIGHT}>
+      <div style={styles.container}>
+        <div style={styles.body}>
+          <h2 style={styles.title}>{t(msg('Edit note'))}</h2>
+          <Textarea value={note ?? ''} disabled={note === null} onValueChange={setNote} aria-label={t(msg('Edit note'))} />
+        </div>
+        <div style={styles.footer}>
+          <Button variant="outline" color="neutral" onClick={closeFormPanel} disabled={submitting}>
+            {t(msg('Cancel'))}
+          </Button>
+          <Button variant="solid" color="accent" onClick={save} disabled={note === null} loading={submitting}>
+            {t(msg('Save'))}
+          </Button>
+        </div>
       </div>
-      <div style={styles.footer}>
-        <button type="button" style={styles.button} onClick={closeFormPanel} disabled={submitting}>
-          {t(msg('Cancel'))}
-        </button>
-        <button
-          type="button"
-          style={{ ...styles.button, ...styles.primary, ...(note !== null && !submitting ? {} : styles.disabled) }}
-          disabled={note === null || submitting}
-          onClick={save}
-        >
-          {t(msg('Save'))}
-        </button>
-      </div>
-    </div>
+    </ThemeProvider>
   );
 };
 
