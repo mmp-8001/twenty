@@ -4,11 +4,7 @@ import {
   STANDARD_PAGE_LAYOUT_UNIVERSAL_IDENTIFIERS,
 } from 'twenty-sdk/define';
 
-import {
-  CONTACT_OVERVIEW_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
-  PERSON_PLATFORM_INFO_VIEW_UNIVERSAL_IDENTIFIER,
-  PERSON_PLATFORM_INFO_WIDGET_UNIVERSAL_IDENTIFIER,
-} from 'src/constants/universal-identifiers';
+import { CONTACT_OVERVIEW_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER } from 'src/constants/universal-identifiers';
 
 // Between Home (10) and Timeline (20) so it opens as the first content tab.
 export default definePageLayoutTab({
@@ -20,15 +16,6 @@ export default definePageLayoutTab({
   icon: 'IconLayoutDashboard',
   layoutMode: PageLayoutTabLayoutMode.VERTICAL_LIST,
   widgets: [
-    {
-      universalIdentifier: PERSON_PLATFORM_INFO_WIDGET_UNIVERSAL_IDENTIFIER,
-      title: 'Platform info',
-      type: 'FIELDS',
-      configuration: {
-        configurationType: 'FIELDS',
-        viewUniversalIdentifier: PERSON_PLATFORM_INFO_VIEW_UNIVERSAL_IDENTIFIER,
-      },
-    },
     {
       universalIdentifier: '24dbe4c1-c603-4cbe-bd43-9bb98f0ce2c7',
       title: 'Overview',

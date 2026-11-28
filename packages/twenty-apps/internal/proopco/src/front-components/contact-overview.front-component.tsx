@@ -45,12 +45,23 @@ type CodeActivationRow = {
   usedAt: string | null;
   code: { code: string; capability: string | null; expiresAt: string | null } | null;
 };
+type PurchaseRow = { id: string; name: string | null; occurredAt: string | null; amountUsdt: number | null; codeText: string | null };
 type ContactRow = {
   id: string;
   lifecycleStage: string | null;
   planProgress: string | null;
   sourceCampaign: { name: string } | null;
+  signupAt: string | null;
+  kycStatus: string | null;
+  purchaseCount: number | null;
+  totalPaidUsdt: number | null;
+  activeAccountCount: number | null;
+  failedChallengeCount: number | null;
+  lastChallengeFailedAt: string | null;
+  hasProfitWithdrawal: boolean | null;
+  lastLoginAt: string | null;
   codeActivations: Connection<CodeActivationRow>;
+  purchases: Connection<PurchaseRow>;
 };
 type Overview = { contact: ContactRow; calls: CallRow[]; clock: DealClock | null };
 type Label = ReturnType<typeof msg>;
@@ -66,6 +77,13 @@ const STAGE_LABELS: Record<string, Label> = {
   REBUY_WINDOW: msg('Rebuy window'),
   COOL_DOWN: msg('Cool-down'),
   DO_NOT_CONTACT: msg('Do not contact'),
+};
+
+const KYC_LABELS: Record<string, Label> = {
+  NONE: msg('None'),
+  PENDING: msg('Pending'),
+  CONFIRMED: msg('Confirmed'),
+  REJECTED: msg('Rejected'),
 };
 
 const CALL_STATUS_BADGES: Record<string, Badge> = {
@@ -94,6 +112,15 @@ const CONTACT_SELECTION = {
   lifecycleStage: true,
   planProgress: true,
   sourceCampaign: { name: true },
+  signupAt: true,
+  kycStatus: true,
+  purchaseCount: true,
+  totalPaidUsdt: true,
+  activeAccountCount: true,
+  failedChallengeCount: true,
+  lastChallengeFailedAt: true,
+  hasProfitWithdrawal: true,
+  lastLoginAt: true,
   codeActivations: {
     __args: { first: RELATED_LIMIT },
     edges: {
@@ -106,6 +133,10 @@ const CONTACT_SELECTION = {
         code: { code: true, capability: true, expiresAt: true },
       },
     },
+  },
+  purchases: {
+    __args: { first: RELATED_LIMIT },
+    edges: { node: { id: true, name: true, occurredAt: true, amountUsdt: true, codeText: true } },
   },
 };
 
@@ -126,6 +157,7 @@ const newestFirst = <TNode,>(rows: TNode[], dateOf: (row: TNode) => string | nul
 const intlLocale = (locale: string) => `${locale === 'fa-IR' ? 'fa-IR' : 'en'}-u-ca-persian`;
 const formatAt = (iso: string, locale: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(intlLocale(locale), { timeZone: 'Asia/Tehran', ...options }).format(new Date(iso));
+const formatDate = (iso: string, locale: string) => formatAt(iso, locale, { day: 'numeric', month: 'long', year: 'numeric' });
 const formatShortDate = (iso: string, locale: string) => formatAt(iso, locale, { day: 'numeric', month: 'long' });
 const formatDateTime = (iso: string, locale: string) =>
   formatAt(iso, locale, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -149,6 +181,7 @@ const styles: Record<string, CSSProperties> = {
     overflowY: 'auto',
   },
   badges: { display: 'flex', flexWrap: 'wrap', gap: 'var(--t-spacing-2)' },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 'var(--t-spacing-4)', alignItems: 'start' },
   hint: { color: 'var(--t-font-color-tertiary)', fontSize: 'var(--t-font-size-xs)' },
   slots: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 'var(--t-spacing-2)' },
   slot: {
@@ -170,6 +203,8 @@ const styles: Record<string, CSSProperties> = {
     borderTop: '1px solid var(--t-border-color-light)',
   },
   rowMain: { flex: 1, display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-1)', minWidth: 0 },
+  info: { display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 'var(--t-spacing-4)', rowGap: 'var(--t-spacing-2)' },
+  infoLabel: { color: 'var(--t-font-color-tertiary)' },
 };
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -231,8 +266,10 @@ const ContactOverview = () => {
   const { contact, clock } = overview;
   const calls = newestFirst(overview.calls, (call) => call.calledAt);
   const activations = newestFirst(nodesOf(contact.codeActivations), (activation) => activation.activatedAt);
+  const purchases = newestFirst(nodesOf(contact.purchases), (purchase) => purchase.occurredAt);
   const stageLabel = contact.lifecycleStage === null ? undefined : STAGE_LABELS[contact.lifecycleStage];
   const dash = '—';
+  const dateOrDash = (iso: string | null) => (iso === null ? dash : formatDate(iso, locale));
 
   const planCard = () => {
     if (clock === null) {
@@ -304,32 +341,85 @@ const ContactOverview = () => {
 
         {planCard()}
 
-        <Card title={t(msg('Call history'))}>
-          {calls.length === 0 && <span style={styles.hint}>{t(msg('No calls yet.'))}</span>}
-          {calls.map((call) => {
-            const badge = call.technicalStatus === null ? undefined : CALL_STATUS_BADGES[call.technicalStatus];
-            const reasons = [
-              ...nodesOf(call.callReasons).flatMap(({ reason }) => (reason === null ? [] : [reason.name])),
-              ...(call.otherReasonText ? [call.otherReasonText] : []),
-            ];
+        <div style={styles.grid}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-4)' }}>
+            <Card title={t(msg('Call history'))}>
+              {calls.length === 0 && <span style={styles.hint}>{t(msg('No calls yet.'))}</span>}
+              {calls.map((call) => {
+                const badge = call.technicalStatus === null ? undefined : CALL_STATUS_BADGES[call.technicalStatus];
+                const reasons = [
+                  ...nodesOf(call.callReasons).flatMap(({ reason }) => (reason === null ? [] : [reason.name])),
+                  ...(call.otherReasonText ? [call.otherReasonText] : []),
+                ];
 
-            return (
-              <div key={call.id} style={{ ...styles.row, flexDirection: 'column', alignItems: 'stretch' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--t-spacing-2)' }}>
-                  <span style={styles.strong}>{call.calledAt === null ? dash : formatDateTime(call.calledAt, locale)}</span>
-                  <span style={styles.hint}>{call.agent?.name ?? dash}</span>
-                  {badge !== undefined && <Tag color={badge.color} variant="soft">{t(badge.label)}</Tag>}
-                  <span style={{ flex: 1 }} />
-                  <Button variant="outline" color="neutral" size="sm" onClick={() => openRecord('call', call.id)}>
-                    {t(msg('Edit note'))}
-                  </Button>
-                </div>
-                <span>{call.note || dash}</span>
-                {reasons.length > 0 && <span style={styles.hint}>{reasons.join(' · ')}</span>}
+                return (
+                  <div key={call.id} style={{ ...styles.row, flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--t-spacing-2)' }}>
+                      <span style={styles.strong}>{call.calledAt === null ? dash : formatDateTime(call.calledAt, locale)}</span>
+                      <span style={styles.hint}>{call.agent?.name ?? dash}</span>
+                      {badge !== undefined && <Tag color={badge.color} variant="soft">{t(badge.label)}</Tag>}
+                      <span style={{ flex: 1 }} />
+                      <Button variant="outline" color="neutral" size="sm" onClick={() => openRecord('call', call.id)}>
+                        {t(msg('Edit note'))}
+                      </Button>
+                    </div>
+                    <span>{call.note || dash}</span>
+                    {reasons.length > 0 && <span style={styles.hint}>{reasons.join(' · ')}</span>}
+                  </div>
+                );
+              })}
+            </Card>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-4)' }}>
+            <Card title={t(msg('Platform info'))}>
+              <div style={styles.info}>
+                <span style={styles.infoLabel}>{t(msg('Signed up'))}</span>
+                <span>{dateOrDash(contact.signupAt)}</span>
+                <span style={styles.infoLabel}>{t(msg('KYC'))}</span>
+                <span>{contact.kycStatus !== null && KYC_LABELS[contact.kycStatus] ? t(KYC_LABELS[contact.kycStatus]) : dash}</span>
+                <span style={styles.infoLabel}>{t(msg('Purchases'))}</span>
+                <span>
+                  {t(msg('{count} · {total} USDT'), {
+                    count: formatNumber(contact.purchaseCount ?? 0, locale),
+                    total: formatNumber(contact.totalPaidUsdt ?? 0, locale),
+                  })}
+                </span>
+                <span style={styles.infoLabel}>{t(msg('Active accounts'))}</span>
+                <span>{formatNumber(contact.activeAccountCount ?? 0, locale)}</span>
+                <span style={styles.infoLabel}>{t(msg('Last failed challenge'))}</span>
+                <span>
+                  {contact.lastChallengeFailedAt === null
+                    ? dash
+                    : `${formatDate(contact.lastChallengeFailedAt, locale)} · ${t(msg('{count} failed'), { count: formatNumber(contact.failedChallengeCount ?? 0, locale) })}`}
+                </span>
+                <span style={styles.infoLabel}>{t(msg('Profit withdrawal'))}</span>
+                <span>{contact.hasProfitWithdrawal ? t(msg('Yes')) : t(msg('No'))}</span>
+                <span style={styles.infoLabel}>{t(msg('Last login'))}</span>
+                <span>{dateOrDash(contact.lastLoginAt)}</span>
               </div>
-            );
-          })}
-        </Card>
+            </Card>
+
+            <Card title={t(msg('Purchases'))}>
+              {purchases.length === 0 && <span style={styles.hint}>{t(msg('No purchases yet.'))}</span>}
+              {purchases.map((purchase) => (
+                <div key={purchase.id} style={styles.row}>
+                  <div style={styles.rowMain}>
+                    <span>{purchase.name ?? dash}</span>
+                    <span style={styles.hint}>
+                      {[purchase.occurredAt === null ? null : formatDate(purchase.occurredAt, locale), purchase.codeText]
+                        .filter((part) => part)
+                        .join(' · ')}
+                    </span>
+                  </div>
+                  {purchase.amountUsdt !== null && (
+                    <Tag color="gray" variant="soft">{`${formatNumber(purchase.amountUsdt, locale)} USDT`}</Tag>
+                  )}
+                </div>
+              ))}
+            </Card>
+          </div>
+        </div>
 
         <Card title={t(msg('Discount codes'))}>
           {activations.length === 0 && <span style={styles.hint}>{t(msg('No codes activated yet.'))}</span>}
@@ -385,7 +475,7 @@ const ContactOverview = () => {
 export default defineFrontComponent({
   universalIdentifier: CONTACT_OVERVIEW_FRONT_COMPONENT_UNIVERSAL_IDENTIFIER,
   name: 'contact-overview',
-  description: 'Person record tab: call plan, call history and discount codes in one view.',
+  description: 'Person record tab: call plan, call history, platform info, purchases and discount codes in one view.',
   component: ContactOverview,
   widgetAvailability: { pageLayoutType: PageLayoutType.RECORD_PAGE },
 });
