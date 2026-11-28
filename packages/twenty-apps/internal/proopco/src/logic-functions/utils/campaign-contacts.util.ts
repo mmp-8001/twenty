@@ -1,6 +1,7 @@
 import { isObject } from '@sniptt/guards';
 import { isNonEmptyArray } from 'twenty-shared/utils';
 
+import { personDisplayName } from 'src/logic-functions/utils/call-context.util';
 import {
   listRecords,
   type RecordsClient,
@@ -64,11 +65,11 @@ export const changeCampaignContacts = async (
     );
   }
 
-  const [campaign] = await listRecords<{ status: string }>(
+  const [campaign] = await listRecords<{ status: string; name: string }>(
     client,
     'campaigns',
     { id: { eq: campaignId } },
-    { status: true },
+    { status: true, name: true },
     1,
   );
 
@@ -122,10 +123,24 @@ export const changeCampaignContacts = async (
     const missing = chunk.filter((id) => !listed.has(id));
 
     if (missing.length > 0) {
+      const people = await listRecords<{
+        id: string;
+        name: { firstName: string; lastName: string } | null;
+      }>(
+        client,
+        'people',
+        { id: { in: missing } },
+        { name: { firstName: true, lastName: true } },
+      );
+
       await client.mutation({
         createCampaignContacts: {
           __args: {
-            data: missing.map((contactId) => ({ campaignId, contactId })),
+            data: people.map((person) => ({
+              campaignId,
+              contactId: person.id,
+              name: `${personDisplayName(person.name)} · ${campaign.name}`,
+            })),
           },
           id: true,
         },

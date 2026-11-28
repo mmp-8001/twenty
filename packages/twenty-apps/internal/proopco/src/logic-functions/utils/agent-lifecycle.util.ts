@@ -84,7 +84,7 @@ export const deactivateAgent = async (
   await recomputeEligibility(context);
   await createAudit(
     context.client,
-    { name: `Agent deactivated · ${agent.name}`, action: 'AGENT_DEACTIVATED', actor: caller, effectiveAt: now, links: { subjectAgentId: agent.agentId } },
+    { name: `غیرفعال‌سازی کارشناس · ${agent.name}`, action: 'AGENT_DEACTIVATED', actor: caller, effectiveAt: now, links: { subjectAgentId: agent.agentId } },
     'DONE',
   );
 
@@ -105,7 +105,7 @@ export const reactivateAgent = async (
   await recomputeEligibility(context);
   await createAudit(
     context.client,
-    { name: `Agent reactivated · ${agent.name}`, action: 'AGENT_REACTIVATED', actor: caller, effectiveAt: now, links: { subjectAgentId: agent.agentId } },
+    { name: `فعال‌سازی مجدد کارشناس · ${agent.name}`, action: 'AGENT_REACTIVATED', actor: caller, effectiveAt: now, links: { subjectAgentId: agent.agentId } },
     'DONE',
   );
 
@@ -142,9 +142,9 @@ export const flagRoleMismatches = async (context: AuditContext, now: Date): Prom
       const auditId = await createAudit(
         client,
         {
-          name: `Role mismatch · ${agent.name}`,
+          name: `عدم تطابق نقش · ${agent.name}`,
           action: agent.isActive ? 'AGENT_REACTIVATED' : 'AGENT_DEACTIVATED',
-          actor: { memberId: null, name: 'System' },
+          actor: { memberId: null, name: 'سیستم' },
           reason,
           effectiveAt: now,
           links: { subjectAgentId: agent.id },

@@ -23,14 +23,14 @@ const PAID: Direction = {
   action: 'INCOME_PAID',
   from: 'AWAITING_PAYMENT',
   to: 'PAID',
-  verb: 'Paid',
+  verb: 'پرداخت درآمد',
   refusal: { code: 'ALREADY_PAID', message: 'This income is already paid.' },
 };
 const UNPAID: Direction = {
   action: 'INCOME_UNPAID',
   from: 'PAID',
   to: 'AWAITING_PAYMENT',
-  verb: 'Unpaid',
+  verb: 'لغو پرداخت درآمد',
   refusal: { code: 'NOT_PAID', message: 'This income is not paid.' },
 };
 

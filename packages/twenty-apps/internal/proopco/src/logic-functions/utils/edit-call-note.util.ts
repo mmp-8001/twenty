@@ -51,7 +51,7 @@ export const editCallNote = async (
   await createAudit(
     client,
     {
-      name: `Note edited · ${actor.name}`,
+      name: `ویرایش یادداشت · ${actor.name}`,
       action: 'NOTE_EDITED',
       actor: { memberId: actor.memberId, name: actor.name },
       effectiveAt: now,

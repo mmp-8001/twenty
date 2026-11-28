@@ -124,7 +124,7 @@ export const deactivateDiscountCode = async (
   );
 
   await createRecord(client, 'AuditLog', {
-    name: `Code deactivated · ${code.code}`,
+    name: `غیرفعال‌سازی کد · ${code.code}`,
     action: 'CODE_DEACTIVATED',
     status: 'DONE',
     occurredAt: now.toISOString(),
