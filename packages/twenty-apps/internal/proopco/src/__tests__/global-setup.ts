@@ -1,3 +1,5 @@
+import { resolve } from 'path';
+
 import { buildTestVariant } from './build-test-variant';
 import { metadataRequest } from './metadata-request';
 import { runTwenty } from './run-twenty';
@@ -74,8 +76,10 @@ const deleteRegistrationIfAny = async () => {
   }
 };
 
-const runOrThrow = async (cliArguments: string[], cwd: string) => {
-  const result = await runTwenty(cliArguments, cwd);
+const MEMBER_ROLES_ROOT = resolve(__dirname, '../../../proopco-workspace');
+
+const runOrThrow = async (cliArguments: string[], cwd: string, extraEnv?: Record<string, string>) => {
+  const result = await runTwenty(cliArguments, cwd, extraEnv);
 
   if (!result.ok) {
     throw new Error(
@@ -105,6 +109,17 @@ const installOrThrow = async (cwd: string) => {
   }
 };
 
+// The member roles live in the workspace Custom application, so they apply after the app's objects exist.
+const applyMemberRolesOrThrow = async () => {
+  const { currentWorkspace } = await metadataRequest<{
+    currentWorkspace: { workspaceCustomApplicationId: string };
+  }>('query { currentWorkspace { workspaceCustomApplicationId } }');
+
+  await runOrThrow(['app', 'apply', '--no-input', '--yes'], MEMBER_ROLES_ROOT, {
+    WORKSPACE_CUSTOM_APPLICATION_ID: currentWorkspace.workspaceCustomApplicationId,
+  });
+};
+
 export async function setup() {
   const { TWENTY_API_URL, TWENTY_API_KEY } = process.env;
 
@@ -119,6 +134,7 @@ export async function setup() {
 
   await runOrThrow(['app', 'publish', '--private'], variantRoot);
   await installOrThrow(variantRoot);
+  await applyMemberRolesOrThrow();
   // The tests' typed client must match the schema this install just created.
   await runOrThrow(['app', 'generate-client'], variantRoot);
   await setVariablesOrThrow();

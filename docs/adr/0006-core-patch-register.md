@@ -23,7 +23,7 @@ See [ADR-0005](0005-jalali-calendar-as-private-core-patch.md).
 
 Proopco shows each role only the sidebar items it uses.
 
-- `navigationMenuItem.visibleToRoleUniversalIdentifiers` (entity, manifest type, `2-66` instance upgrade command). It is filtered on read and on live events.
+- `navigationMenuItem.visibleToRoleUniversalIdentifiers` (entity, manifest type, `2-66` instance upgrade command). It is filtered on read and on live events, matching the caller's own role and ignoring system side-effect role targets.
 - It hides links but doesn't restrict access. Callers without a user, such as API keys, see every item. Data is protected by roles and row rules.
 - Upstream upgrade builders in `2-61/` and `2-64/` set it to `null`, because entities must declare every field (`Required<NavigationMenuItemEntity>`).
 
@@ -33,3 +33,7 @@ Proopco's front components use `twenty-ui` inside the remote-dom sandbox.
 
 - The front-component build wraps components that import `twenty-ui` in `DirectionProvider` (`twenty-shared`), and the SDK exports `useTextDirection`.
 - The renderer forwards bubbling events from the document to `window`, because base-ui listens there.
+
+## Not a core patch: where the member roles live
+
+Upstream refuses member roles, row rules and field permissions in marketplace apps. Proopco's Agent, Supervisor, Full Admin and Deactivated roles therefore live in each workspace's Custom application, applied from `packages/twenty-apps/internal/proopco-workspace` with `apply-roles.sh` after proopco is installed. They keep their universal identifiers, so the app and the sidebar match on them unchanged.

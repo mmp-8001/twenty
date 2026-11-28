@@ -26,6 +26,7 @@ function withoutProjectBinaries(pathValue: string) {
 export function runTwenty(
   cliArguments: string[],
   cwd?: string,
+  extraEnv: Record<string, string> = {},
 ): Promise<TwentyCliResult> {
   const executable = process.env.TWENTY_CLI ?? 'twenty';
 
@@ -35,6 +36,7 @@ export function runTwenty(
       env: {
         ...process.env,
         PATH: withoutProjectBinaries(process.env.PATH ?? ''),
+        ...extraEnv,
       },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
