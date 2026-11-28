@@ -18,6 +18,7 @@ See [ADR-0005](0005-jalali-calendar-as-private-core-patch.md).
 
 - The workspace member `calendar` field (server entity, DTO, standard field, `2-66` workspace upgrade command) and the `calendar` field in the generated front GraphQL.
 - The Jalali date picker in `twenty-ui`, plus Jalali formatting and the Calendar setting in `twenty-front`.
+- The record timeline groups by Jalali month for Jalali members and names months in the app locale, not the browser's.
 
 ## Role-scoped sidebar items
 
