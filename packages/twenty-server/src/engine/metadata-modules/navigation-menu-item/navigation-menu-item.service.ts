@@ -8,6 +8,7 @@ import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadat
 import { findFlatEntityByIdInFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps-or-throw.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatRoleTargetMaps } from 'src/engine/metadata-modules/flat-role-target/types/flat-role-target-maps.type';
+import { findFlatRoleTargetFromForeignKey } from 'src/engine/metadata-modules/flat-role-target/utils/find-flat-role-target-from-foreign-key.util';
 import { type FlatRoleMaps } from 'src/engine/metadata-modules/flat-role/types/flat-role-maps.type';
 import { type FlatNavigationMenuItem } from 'src/engine/metadata-modules/flat-navigation-menu-item/types/flat-navigation-menu-item.type';
 import { addFlatNavigationMenuItemToMapsAndUpdateIndex } from 'src/engine/metadata-modules/flat-navigation-menu-item/utils/add-flat-navigation-menu-item-to-maps-and-update-index.util';
@@ -144,9 +145,11 @@ export class NavigationMenuItemService {
     flatRoleTargetMaps: FlatRoleTargetMaps;
     flatRoleMaps: FlatRoleMaps;
   }): string | undefined {
-    const roleId = Object.values(flatRoleTargetMaps.byUniversalIdentifier).find(
-      (roleTarget) => roleTarget?.userWorkspaceId === userWorkspaceId,
-    )?.roleId;
+    const roleId = findFlatRoleTargetFromForeignKey({
+      flatRoleTargetMaps,
+      targetMetadataForeignKey: 'userWorkspaceId',
+      targetId: userWorkspaceId,
+    })?.roleId;
 
     return isDefined(roleId)
       ? findFlatEntityByIdInFlatEntityMaps({
