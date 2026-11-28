@@ -19,14 +19,10 @@ import {
   listRoles,
   serverEnforcesRowRules,
   signInAs,
-  SKIP_WITHOUT_ENTERPRISE_MESSAGE,
+  ROW_RULES_NOT_INSTALLED_MESSAGE,
 } from './user-session';
 
 const rowRulesEnforced = await serverEnforcesRowRules();
-
-if (!rowRulesEnforced) {
-  console.warn(`Skipping row-rule tests. ${SKIP_WITHOUT_ENTERPRISE_MESSAGE}`);
-}
 
 const client = new CoreApiClient();
 const SUPERVISOR_EMAIL = 'jony.ive@apple.dev';
@@ -236,7 +232,13 @@ describe('Agent', () => {
   });
 });
 
-describe.skipIf(!rowRulesEnforced)('row rules (rls)', () => {
+describe('row rules (rls)', () => {
+  beforeAll(() => {
+    if (!rowRulesEnforced) {
+      throw new Error(ROW_RULES_NOT_INSTALLED_MESSAGE);
+    }
+  });
+
   const personIds: string[] = [];
 
   const newPerson = async (data: Record<string, unknown>) => {

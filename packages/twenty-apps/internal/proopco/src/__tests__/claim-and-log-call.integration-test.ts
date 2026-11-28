@@ -58,14 +58,10 @@ import {
   listRoles,
   serverEnforcesRowRules,
   signInAs,
-  SKIP_WITHOUT_ENTERPRISE_MESSAGE,
+  ROW_RULES_NOT_INSTALLED_MESSAGE,
 } from './user-session';
 
 const rowRulesEnforced = await serverEnforcesRowRules();
-
-if (!rowRulesEnforced) {
-  console.warn(`Skipping row-rule tests. ${SKIP_WITHOUT_ENTERPRISE_MESSAGE}`);
-}
 
 const client = new CoreApiClient();
 const CLAIM_URL = `${process.env.TWENTY_API_URL}/s/contacts/claim`;
@@ -557,7 +553,13 @@ describe('claim route', () => {
   });
 });
 
-describe.skipIf(!rowRulesEnforced)('row rules on calls and deals (rls)', () => {
+describe('row rules on calls and deals (rls)', () => {
+  beforeAll(() => {
+    if (!rowRulesEnforced) {
+      throw new Error(ROW_RULES_NOT_INSTALLED_MESSAGE);
+    }
+  });
+
   it('shows a call and its deal only to the owner agent (S2, S3)', async () => {
     const roles = await listRoles();
     const agentRole = roles.find(({ universalIdentifier }) => universalIdentifier === AGENT_ROLE_UNIVERSAL_IDENTIFIER)!;
