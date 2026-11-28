@@ -20,8 +20,7 @@ const StyledTitle = styled.div`
   font-weight: ${themeCssVariables.font.weight.medium};
   gap: ${themeCssVariables.spacing[1]};
   height: ${themeCssVariables.spacing[8]};
-  padding-left: ${themeCssVariables.spacing[2]};
-  padding-right: ${themeCssVariables.spacing[2]};
+  padding-inline: ${themeCssVariables.spacing[2]};
 `;
 
 const StyledIcon = styled.div`
@@ -30,7 +29,7 @@ const StyledIcon = styled.div`
 `;
 
 const StyledStackIcon = styled(StyledIcon)`
-  margin-right: ${themeCssVariables.spacing[1]};
+  margin-inline-end: ${themeCssVariables.spacing[1]};
 `;
 
 type RecordTableColumnHeadProps = {

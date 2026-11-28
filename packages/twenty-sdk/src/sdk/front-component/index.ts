@@ -17,6 +17,7 @@ export { useFrontComponentId } from './hooks/useFrontComponentId';
 export { useTranslate } from './hooks/useTranslate';
 export type { UseTranslateResult } from './hooks/useTranslate';
 export { useLocale } from './hooks/useLocale';
+export { useTextDirection } from './hooks/useTextDirection';
 export { useLocation } from './hooks/useLocation';
 export { useRecordId } from './hooks/useRecordId';
 export { useToolCall } from './hooks/useToolCall';

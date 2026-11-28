@@ -40,6 +40,7 @@ import { installNodeContainsPolyfill } from '@/polyfills/dom/utils/installNodeCo
 import { resolvePolyfillHooks } from '@/polyfills/dom/utils/resolvePolyfillHooks';
 import { installPointerCapturePolyfill } from '@/polyfills/events/utils/installPointerCapturePolyfill';
 import { installEventConstructorPolyfills } from '@/polyfills/events/utils/installEventConstructorPolyfills';
+import { installDocumentToWindowBubblingPolyfill } from '@/polyfills/events/utils/installDocumentToWindowBubblingPolyfill';
 import { installHostEventRetargetingPolyfill } from '@/polyfills/events/utils/installHostEventRetargetingPolyfill';
 import { installOutsidePressObservation } from '@/polyfills/events/utils/installOutsidePressObservation';
 import { installSelectorMethodsPolyfill } from '@/polyfills/selectors/utils/installSelectorMethodsPolyfill';
@@ -111,6 +112,13 @@ installCompareDocumentPositionPolyfill({
   nodePrototype: Node.prototype,
 });
 installGetRootNodePolyfill(Node.prototype);
+if (isDefined(document.defaultView)) {
+  installDocumentToWindowBubblingPolyfill({
+    nodePrototype: Node.prototype,
+    documentTarget: document,
+    windowTarget: document.defaultView,
+  });
+}
 installSelectorMethodsPolyfill({
   elementPrototype: Element.prototype,
   querySelectorTargets: [
