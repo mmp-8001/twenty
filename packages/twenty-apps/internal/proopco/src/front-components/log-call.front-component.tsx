@@ -89,6 +89,14 @@ const formatDay = (day: string, locale: string, options: Intl.DateTimeFormatOpti
 const formatTime = (date: Date, locale: string) =>
   new Intl.DateTimeFormat(intlLocale(locale), { timeZone: 'Asia/Tehran', timeStyle: 'short' }).format(date);
 const formatNumber = (value: number, locale: string) => new Intl.NumberFormat(intlLocale(locale)).format(value);
+const formatClock = (time: string, locale: string) =>
+  new Intl.DateTimeFormat(intlLocale(locale), { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(
+    new Date(`1970-01-01T${time}:00Z`),
+  );
+
+const CALL_TIMES = Array.from({ length: 48 }, (_, index) => `${String(Math.floor(index / 2)).padStart(2, '0')}:${index % 2 === 0 ? '00' : '30'}`);
+// A plan slot can suggest a time off the half-hour grid, so it stays pickable.
+const callTimesWith = (current: string) => (CALL_TIMES.includes(current) ? CALL_TIMES : [...CALL_TIMES, current].sort());
 
 const dayRange = (first: string, last: string) => {
   const days: string[] = [];
@@ -167,7 +175,7 @@ const SectionLabel = ({ children, required, note }: { children: ReactNode; requi
 
 const CheckPill = ({ checked, onToggle, children }: { checked: boolean; onToggle: () => void; children: ReactNode }) => (
   <label style={{ ...styles.pill, ...(checked ? styles.pillChecked : {}) }}>
-    <Checkbox checked={checked} onCheckedChange={onToggle} />
+    <Checkbox nativeButton render={<button type="button" />} checked={checked} onCheckedChange={onToggle} />
     {children}
   </label>
 );
@@ -418,7 +426,24 @@ const LogCallForm = () => {
                   </div>
                   <div style={styles.field}>
                     <span style={styles.hint}>{t(msg('Time'))}</span>
-                    <Input type="time" value={nextTime} onValueChange={setNextTime} aria-label={t(msg('Time'))} />
+                    <Select.Root value={nextTime} onValueChange={(value) => setNextTime((value as string | null) ?? nextTime)}>
+                      <Select.Trigger aria-label={t(msg('Time'))}>
+                        <Select.Value>{(value: string) => formatClock(value, locale)}</Select.Value>
+                        <Select.Icon />
+                      </Select.Trigger>
+                      <Select.Portal>
+                        <Select.Positioner sideOffset={4} align="start">
+                          <Select.Popup>
+                            {callTimesWith(nextTime).map((time) => (
+                              <Select.Item key={time} value={time}>
+                                <Select.ItemText>{formatClock(time, locale)}</Select.ItemText>
+                                <Select.ItemIndicator />
+                              </Select.Item>
+                            ))}
+                          </Select.Popup>
+                        </Select.Positioner>
+                      </Select.Portal>
+                    </Select.Root>
                   </div>
                 </div>
                 {suggestedFirst !== null && suggestedLast !== null && variant.planTargetSlot !== null && (
@@ -471,6 +496,8 @@ const LogCallForm = () => {
             {preparation.codes.map((offered) => (
               <label key={offered.id} style={styles.codeRow}>
                 <Checkbox
+                  nativeButton
+                  render={<button type="button" />}
                   disabled={offered.activated}
                   checked={offered.activated || codeIds.includes(offered.id)}
                   onCheckedChange={() => setCodeIds(toggle(codeIds, offered.id))}
