@@ -1,10 +1,9 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
-  Command,
+  CommandModal,
   enqueueSnackbar,
   msg,
-  openCommandConfirmationModal,
   t,
   useSelectedRecordIds,
 } from 'twenty-sdk/front-component';
@@ -28,17 +27,6 @@ const UnfreezeAgent = () => {
   const recordIds = useSelectedRecordIds();
 
   const execute = async () => {
-    const confirmation = await openCommandConfirmationModal({
-      title: t(msg('Unfreeze this agent?')),
-      subtitle: t(msg('Their deadlines resume with the frozen time added.')),
-      confirmButtonText: t(msg('Unfreeze')),
-      confirmButtonAccent: 'blue',
-    });
-
-    if (confirmation !== 'confirm') {
-      return;
-    }
-
     try {
       await new RestApiClient().post('/s/agents/unfreeze', { agentId: recordIds[0] });
       await enqueueSnackbar({ message: t(msg('Agent unfrozen.')), variant: 'success' });
@@ -47,7 +35,15 @@ const UnfreezeAgent = () => {
     }
   };
 
-  return <Command execute={execute} />;
+  return (
+    <CommandModal
+      title={t(msg('Unfreeze this agent?'))}
+      subtitle={t(msg('Their deadlines resume with the frozen time added.'))}
+      confirmButtonText={t(msg('Unfreeze'))}
+      confirmButtonAccent="blue"
+      execute={execute}
+    />
+  );
 };
 
 export default defineFrontComponent({
