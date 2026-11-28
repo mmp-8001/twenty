@@ -1,10 +1,9 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
-  Command,
+  CommandModal,
   enqueueSnackbar,
   msg,
-  openCommandConfirmationModal,
   t,
   useSelectedRecordIds,
 } from 'twenty-sdk/front-component';
@@ -16,17 +15,6 @@ const EndCampaign = () => {
   const recordIds = useSelectedRecordIds();
 
   const execute = async () => {
-    const confirmation = await openCommandConfirmationModal({
-      title: t(msg('End this campaign now?')),
-      subtitle: t(msg('Its contacts stop being offered to agents right away.')),
-      confirmButtonText: t(msg('End now')),
-      confirmButtonAccent: 'danger',
-    });
-
-    if (confirmation !== 'confirm') {
-      return;
-    }
-
     try {
       await new RestApiClient().post('/s/campaigns/end', { campaignId: recordIds[0] });
       await enqueueSnackbar({ message: t(msg('Campaign ended.')), variant: 'success' });
@@ -38,7 +26,15 @@ const EndCampaign = () => {
     }
   };
 
-  return <Command execute={execute} />;
+  return (
+    <CommandModal
+      title={t(msg('End this campaign now?'))}
+      subtitle={t(msg('Its contacts stop being offered to agents right away.'))}
+      confirmButtonText={t(msg('End now'))}
+      confirmButtonAccent="danger"
+      execute={execute}
+    />
+  );
 };
 
 export default defineFrontComponent({

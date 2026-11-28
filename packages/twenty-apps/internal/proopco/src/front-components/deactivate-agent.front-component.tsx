@@ -1,10 +1,9 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
-  Command,
+  CommandModal,
   enqueueSnackbar,
   msg,
-  openCommandConfirmationModal,
   t,
   useSelectedRecordIds,
 } from 'twenty-sdk/front-component';
@@ -28,17 +27,6 @@ const DeactivateAgent = () => {
   const recordIds = useSelectedRecordIds();
 
   const execute = async () => {
-    const confirmation = await openCommandConfirmationModal({
-      title: t(msg('Deactivate this agent?')),
-      subtitle: t(msg('Only possible once they own no contacts. Then set the Deactivated role in Settings.')),
-      confirmButtonText: t(msg('Deactivate')),
-      confirmButtonAccent: 'danger',
-    });
-
-    if (confirmation !== 'confirm') {
-      return;
-    }
-
     try {
       await new RestApiClient().post('/s/agents/deactivate', { agentId: recordIds[0] });
       await enqueueSnackbar({ message: t(msg('Agent deactivated.')), variant: 'success' });
@@ -47,7 +35,15 @@ const DeactivateAgent = () => {
     }
   };
 
-  return <Command execute={execute} />;
+  return (
+    <CommandModal
+      title={t(msg('Deactivate this agent?'))}
+      subtitle={t(msg('Only possible once they own no contacts. Then set the Deactivated role in Settings.'))}
+      confirmButtonText={t(msg('Deactivate'))}
+      confirmButtonAccent="danger"
+      execute={execute}
+    />
+  );
 };
 
 export default defineFrontComponent({

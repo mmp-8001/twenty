@@ -1,10 +1,9 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
-  Command,
+  CommandModal,
   enqueueSnackbar,
   msg,
-  openCommandConfirmationModal,
   t,
   useSelectedRecordIds,
 } from 'twenty-sdk/front-component';
@@ -28,17 +27,6 @@ const ReactivateAgent = () => {
   const recordIds = useSelectedRecordIds();
 
   const execute = async () => {
-    const confirmation = await openCommandConfirmationModal({
-      title: t(msg('Reactivate this agent?')),
-      subtitle: t(msg('Then set their role back in Settings.')),
-      confirmButtonText: t(msg('Reactivate')),
-      confirmButtonAccent: 'blue',
-    });
-
-    if (confirmation !== 'confirm') {
-      return;
-    }
-
     try {
       await new RestApiClient().post('/s/agents/reactivate', { agentId: recordIds[0] });
       await enqueueSnackbar({ message: t(msg('Agent reactivated.')), variant: 'success' });
@@ -47,7 +35,15 @@ const ReactivateAgent = () => {
     }
   };
 
-  return <Command execute={execute} />;
+  return (
+    <CommandModal
+      title={t(msg('Reactivate this agent?'))}
+      subtitle={t(msg('Then set their role back in Settings.'))}
+      confirmButtonText={t(msg('Reactivate'))}
+      confirmButtonAccent="blue"
+      execute={execute}
+    />
+  );
 };
 
 export default defineFrontComponent({

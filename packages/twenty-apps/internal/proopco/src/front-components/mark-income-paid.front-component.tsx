@@ -1,10 +1,9 @@
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent } from 'twenty-sdk/define';
 import {
-  Command,
+  CommandModal,
   enqueueSnackbar,
   msg,
-  openCommandConfirmationModal,
   t,
   useSelectedRecordIds,
 } from 'twenty-sdk/front-component';
@@ -26,17 +25,6 @@ const MarkIncomePaid = () => {
   const recordIds = useSelectedRecordIds();
 
   const execute = async () => {
-    const confirmation = await openCommandConfirmationModal({
-      title: t(msg('Mark as paid?')),
-      subtitle: t(msg('The selected incomes are recorded as paid today.')),
-      confirmButtonText: t(msg('Mark as paid')),
-      confirmButtonAccent: 'blue',
-    });
-
-    if (confirmation !== 'confirm') {
-      return;
-    }
-
     try {
       const { succeeded, failed } = await new RestApiClient().post<IncomeResult>('/s/incomes/paid', { incomeIds: recordIds });
       const descriptor = failed.length === 0 ? undefined : ERROR_MESSAGES[failed[0].code];
@@ -53,7 +41,15 @@ const MarkIncomePaid = () => {
     }
   };
 
-  return <Command execute={execute} />;
+  return (
+    <CommandModal
+      title={t(msg('Mark as paid?'))}
+      subtitle={t(msg('The selected incomes are recorded as paid today.'))}
+      confirmButtonText={t(msg('Mark as paid'))}
+      confirmButtonAccent="blue"
+      execute={execute}
+    />
+  );
 };
 
 export default defineFrontComponent({
