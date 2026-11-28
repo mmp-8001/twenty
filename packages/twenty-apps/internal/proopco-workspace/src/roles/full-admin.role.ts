@@ -27,7 +27,7 @@ import {
   readOnlyField,
   READ_WRITE_GRANT,
   READ_WRITE_SOFT_DELETE_GRANT,
-} from 'src/roles/role-grants.util';
+} from './role-grants.util';
 
 export default defineRole({
   universalIdentifier: FULL_ADMIN_ROLE_UNIVERSAL_IDENTIFIER,

@@ -1,0 +1,12 @@
+{
+  "extends": "../proopco/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "types": ["node"],
+    "paths": {
+      "twenty-shared/utils": ["../../../twenty-shared/dist/utils.mjs"],
+      "src/*": ["../proopco/src/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

@@ -19,7 +19,7 @@ import {
   READ_ONLY_GRANT,
   READ_WRITE_GRANT,
   READ_WRITE_SOFT_DELETE_GRANT,
-} from 'src/roles/role-grants.util';
+} from './role-grants.util';
 
 export default defineRole({
   universalIdentifier: SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
