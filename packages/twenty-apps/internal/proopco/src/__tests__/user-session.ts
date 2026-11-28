@@ -91,5 +91,5 @@ export const serverEnforcesRowRules = async () => {
   );
 };
 
-export const SKIP_WITHOUT_ENTERPRISE_MESSAGE =
+export const ROW_RULES_NOT_INSTALLED_MESSAGE =
   'Row rules are not installed: the server has no valid ENTERPRISE_VALIDITY_TOKEN (see packages/twenty-server/.env.test)';
