@@ -1,6 +1,6 @@
 # Sidebar
 
-The app ships workspace navigation menu items. Each item lists the roles that see it (`visibleToRoleUniversalIdentifiers`, a field this fork adds to Twenty). No list means every role. The server filters `navigationMenuItems` by the caller's role. A role change shows on the next page load.
+The app ships workspace navigation menu items. Each item lists the roles that see it (`visibleToRoleUniversalIdentifiers`, a field this fork adds to Twenty). No list means every role. The server filters `navigationMenuItems` by the caller's role. A role change shows on the next page load. The roles live in the workspace Custom application, applied from `../proopco-workspace` with `apply-roles.sh`.
 
 This controls the sidebar only, not access: object and row permissions still decide what a user can open.
 

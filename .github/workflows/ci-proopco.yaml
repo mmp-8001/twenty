@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'packages/twenty-apps/internal/proopco/**'
+      - 'packages/twenty-apps/internal/proopco-workspace/**'
       - '.github/workflows/ci-proopco.yaml'
   workflow_dispatch:
 
@@ -40,6 +41,10 @@ jobs:
 
       - name: Install app dependencies
         working-directory: ${{ env.APP_DIR }}
+        run: yarn install --immutable
+
+      - name: Install member roles dependencies
+        working-directory: packages/twenty-apps/internal/proopco-workspace
         run: yarn install --immutable
 
       - name: Lint
