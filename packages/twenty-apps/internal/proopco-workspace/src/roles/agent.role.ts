@@ -48,7 +48,7 @@ import { PERSON_ELIGIBLE_MEMBER_IDS_FIELD_UNIVERSAL_IDENTIFIER } from 'src/field
 import { PERSON_OWNER_MEMBER_FIELD_UNIVERSAL_IDENTIFIER } from 'src/fields/person-owner-member.field';
 import { PURCHASE_CONTACT_OWNER_MEMBER_FIELD_UNIVERSAL_IDENTIFIER } from 'src/fields/purchase-contact-owner-member.field';
 import { PURCHASE_CREDITED_AGENT_MEMBER_FIELD_UNIVERSAL_IDENTIFIER } from 'src/fields/purchase-credited-agent-member.field';
-import { hiddenField, READ_ONLY_GRANT } from 'src/roles/role-grants.util';
+import { hiddenField, READ_ONLY_GRANT } from './role-grants.util';
 
 const { person, opportunity, workspaceMember, dashboard } = STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS;
 
