@@ -6,9 +6,13 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { RestApiClient } from 'twenty-client-sdk/rest';
 import { defineFrontComponent, PageLayoutType } from 'twenty-sdk/define';
 import { AppPath, msg, openSidePanelPage, useColorScheme, useTranslate } from 'twenty-sdk/front-component';
+import { MetricRow } from 'twenty-ui/components/data-display';
+import { InlineBanner } from 'twenty-ui/components/feedback';
 import { Tag } from 'twenty-ui/primitives/data-display';
-import { Skeleton } from 'twenty-ui/primitives/feedback';
+import { ProgressBar, Skeleton } from 'twenty-ui/primitives/feedback';
 import { Button, ButtonGroup, Select } from 'twenty-ui/primitives/input';
+import { Card } from 'twenty-ui/primitives/surfaces';
+import { Heading } from 'twenty-ui/primitives/typography';
 import { THEME_DARK, THEME_LIGHT, ThemeProvider, type ThemeColor } from 'twenty-ui/theme';
 
 import { type RefusalCode } from 'src/constants/refusal-codes.constant';
@@ -104,32 +108,10 @@ const styles: Record<string, CSSProperties> = {
   toolbar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--t-spacing-2)' },
   kpis: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--t-spacing-4)' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--t-spacing-4)', alignItems: 'start' },
-  card: {
-    border: '1px solid var(--t-border-color-medium)',
-    borderRadius: 'var(--t-border-radius-md)',
-    padding: 'var(--t-spacing-4)',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 'var(--t-spacing-2)',
-    minWidth: 0,
-  },
-  cardTitle: { margin: 0, fontSize: 'var(--t-font-size-md)', fontWeight: 'var(--t-font-weight-semi-bold)' },
   kpiValue: { fontSize: 'var(--t-font-size-xxl)', fontWeight: 'var(--t-font-weight-semi-bold)' },
   hint: { color: 'var(--t-font-color-tertiary)', fontSize: 'var(--t-font-size-xs)' },
-  line: { display: 'flex', justifyContent: 'space-between', gap: 'var(--t-spacing-3)', padding: 'var(--t-spacing-2) 0', borderTop: '1px solid var(--t-border-color-light)' },
   strong: { fontWeight: 'var(--t-font-weight-semi-bold)' },
-  banner: {
-    border: '1px solid var(--t-color-yellow8)',
-    background: 'var(--t-color-yellow3)',
-    borderRadius: 'var(--t-border-radius-md)',
-    padding: 'var(--t-spacing-3) var(--t-spacing-4)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: 'var(--t-spacing-3)',
-  },
   bar: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 120px 32px', alignItems: 'center', gap: 'var(--t-spacing-3)', padding: 'var(--t-spacing-1) 0' },
-  track: { height: 8, borderRadius: 4, background: 'var(--t-background-tertiary)', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4, background: 'var(--t-color-blue)' },
   tableWrap: { overflowX: 'auto' },
   table: { borderCollapse: 'collapse', width: '100%' },
   cell: { padding: 'var(--t-spacing-3) var(--t-spacing-2)', textAlign: 'start', borderTop: '1px solid var(--t-border-color-light)', whiteSpace: 'nowrap' },
@@ -140,27 +122,28 @@ const styles: Record<string, CSSProperties> = {
   error: { color: 'var(--t-color-red)' },
 };
 
-const Card = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section style={styles.card}>
-    <h3 style={styles.cardTitle}>{title}</h3>
-    {children}
-  </section>
+const ReportCard = ({ title, children }: { title: string; children: ReactNode }) => (
+  <Card.Root fullWidth>
+    <Card.Header>
+      <Heading level={3} size="md">
+        {title}
+      </Heading>
+    </Card.Header>
+    <Card.Content>{children}</Card.Content>
+  </Card.Root>
 );
 
 const Kpi = ({ label, value, hint }: { label: string; value: string; hint: string }) => (
-  <section style={styles.card}>
-    <span style={styles.hint}>{label}</span>
-    <span style={styles.kpiValue}>{value}</span>
-    <span style={styles.hint}>{hint}</span>
-  </section>
+  <Card.Root fullWidth>
+    <Card.Content style={{ display: 'flex', flexDirection: 'column', gap: 'var(--t-spacing-2)' }}>
+      <span style={styles.hint}>{label}</span>
+      <span style={styles.kpiValue}>{value}</span>
+      <span style={styles.hint}>{hint}</span>
+    </Card.Content>
+  </Card.Root>
 );
 
-const Line = ({ label, value }: { label: string; value: string }) => (
-  <div style={styles.line}>
-    <span>{label}</span>
-    <span style={styles.strong}>{value}</span>
-  </div>
-);
+const Line = ({ label, value }: { label: string; value: string }) => <MetricRow value={value}>{label}</MetricRow>;
 
 const statusTag = (status: AgentStatus, t: Translate, number: (value: number) => string): { label: string; color: ThemeColor } =>
   status.kind === 'FROZEN'
@@ -283,18 +266,16 @@ const Report = () => {
     const max = Math.max(1, ...reasons.map(({ count }) => count));
 
     return (
-      <Card title={t(msg('Top reasons'))}>
+      <ReportCard title={t(msg('Top reasons'))}>
         {reasons.length === 0 && <span style={styles.hint}>{t(msg('No reasons recorded in this period.'))}</span>}
         {reasons.map((reason) => (
           <div key={reason.name} style={styles.bar}>
             <span>{reason.name}</span>
-            <div style={styles.track}>
-              <div style={{ ...styles.fill, width: `${(reason.count / max) * 100}%` }} />
-            </div>
+            <ProgressBar value={reason.count} max={max} size="md" withBorderRadius barColor="var(--t-color-blue)" aria-label={reason.name} />
             <span style={styles.strong}>{number(reason.count)}</span>
           </div>
         ))}
-      </Card>
+      </ReportCard>
     );
   };
 
@@ -322,24 +303,24 @@ const Report = () => {
           <Kpi label={t(msg('Attributed revenue'))} value={usdt(row.revenue)} hint={t(msg('Commission {commission}'), { commission: usdt(row.commission) })} />
         </div>
         <div style={styles.grid}>
-          <Card title={t(msg('Deals'))}>
+          <ReportCard title={t(msg('Deals'))}>
             <Line label={t(msg('Added'))} value={number(row.deals.added)} />
             <Line label={t(msg('Successful'))} value={number(row.deals.won)} />
             <Line label={t(msg('Lost'))} value={number(row.deals.lost)} />
             {Object.entries(CLOSE_REASON_LABELS).map(([reason, label]) => (
               <Line key={reason} label={t(label)} value={number(row.deals.byCloseReason[reason] ?? 0)} />
             ))}
-          </Card>
-          <Card title={t(msg('Codes and plan adherence'))}>
+          </ReportCard>
+          <ReportCard title={t(msg('Codes and plan adherence'))}>
             <Line label={t(msg('Codes activated'))} value={number(row.codes.activated)} />
             <Line label={t(msg('Codes used'))} value={number(row.codes.used)} />
             <Line label={t(msg('On-time attempts'))} value={percent(row.adherence.rate)} />
             <Line label={t(msg('Overdue calls'))} value={number(row.calls.reds)} />
             <Line label={t(msg('Calls per working day'))} value={row.calls.perWorkingDay === null ? '—' : new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1 }).format(row.calls.perWorkingDay)} />
-          </Card>
+          </ReportCard>
           {topReasonsCard(response.topReasons)}
         </div>
-        <Card title={t(msg('Commission and monthly income'))}>
+        <ReportCard title={t(msg('Commission and monthly income'))}>
           <div style={styles.tableWrap}>
             <table style={styles.table}>
               <thead>
@@ -384,7 +365,7 @@ const Report = () => {
               </tbody>
             </table>
           </div>
-        </Card>
+        </ReportCard>
       </>
     );
   };
@@ -402,8 +383,17 @@ const Report = () => {
       <>
         {header(t(msg('Management dashboard')), periodLabel(response.period))}
         {response.longFreezes.map((freeze) => (
-          <div key={freeze.agentId} style={styles.banner}>
-            <span style={{ flex: 1 }}>
+          <InlineBanner
+            key={freeze.agentId}
+            status="warning"
+            embedded
+            action={
+              <Button variant="outline" color="neutral" size="sm" onClick={() => openAgent(freeze.agentId)}>
+                {t(msg('Unfreeze or transfer'))}
+              </Button>
+            }
+          >
+            <span>
               <span style={styles.strong}>{t(msg('Long freeze:'))}</span>{' '}
               {t(msg('{name} has been frozen for {days} days · {waiting} contacts waiting'), {
                 name: freeze.name,
@@ -411,10 +401,7 @@ const Report = () => {
                 waiting: number(freeze.waitingContacts),
               })}
             </span>
-            <Button variant="outline" color="neutral" size="sm" onClick={() => openAgent(freeze.agentId)}>
-              {t(msg('Unfreeze or transfer'))}
-            </Button>
-          </div>
+          </InlineBanner>
         ))}
         <div style={styles.kpis}>
           <Kpi label={t(msg('Team calls'))} value={number(overall.calls.total)} hint={t(msg('Answer rate {rate}'), { rate: percent(overall.calls.answerRate) })} />
@@ -426,7 +413,7 @@ const Report = () => {
           <Kpi label={t(msg('Team conversion'))} value={percent(overall.conversion)} hint={t(msg('Successful ÷ closed'))} />
           <Kpi label={t(msg('Attributed revenue'))} value={usdt(overall.revenue)} hint={t(msg('Commission {commission}'), { commission: usdt(overall.commission) })} />
         </div>
-        <Card title={`${t(msg('Agent ranking'))} · ${periodLabel(response.period)}`}>
+        <ReportCard title={`${t(msg('Agent ranking'))} · ${periodLabel(response.period)}`}>
           <div style={styles.tableWrap}>
             <table style={styles.table}>
               <thead>
@@ -467,9 +454,9 @@ const Report = () => {
               </tbody>
             </table>
           </div>
-        </Card>
+        </ReportCard>
         <div style={styles.grid}>
-          <Card title={t(msg('Campaigns'))}>
+          <ReportCard title={t(msg('Campaigns'))}>
             {response.campaigns.length === 0 && <span style={styles.hint}>{t(msg('No calls in this period.'))}</span>}
             {response.campaigns.map((campaign) => (
               <Line
@@ -478,7 +465,7 @@ const Report = () => {
                 value={`${t(msg('{calls} calls'), { calls: number(campaign.calls) })} · ${usdt(campaign.revenue)}`}
               />
             ))}
-          </Card>
+          </ReportCard>
           {topReasonsCard(response.topReasons)}
         </div>
         {response.failedEvents !== null && (
