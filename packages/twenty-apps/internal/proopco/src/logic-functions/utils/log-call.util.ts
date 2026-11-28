@@ -41,6 +41,7 @@ import {
   slotsEndingBefore,
   type DealClock,
 } from 'src/utils/deal-clock.util';
+import { formatJalaliTehranDateTime } from 'src/utils/jalali.util';
 
 const TECHNICAL_STATUSES = ['ANSWERED', 'NO_ANSWER', 'BUSY', 'SWITCHED_OFF', 'REJECTED', 'INVALID_NUMBER'];
 const STATUS_LABELS: Record<string, string> = {
@@ -416,7 +417,7 @@ export const logCall = async (
 
   try {
     callId = await createRecord(client, 'Call', {
-      name: `${personDisplayName(person.name)} · ${now.toISOString().slice(0, 16)}`,
+      name: `${personDisplayName(person.name)} · ${formatJalaliTehranDateTime(now)}`,
       calledAt: now.toISOString(),
       ...agentLinks,
       contactId: person.id,

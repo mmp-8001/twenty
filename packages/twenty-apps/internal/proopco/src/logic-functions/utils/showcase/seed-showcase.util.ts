@@ -12,6 +12,7 @@ import { claimContact } from 'src/logic-functions/utils/claim-contact.util';
 import { closeExpiredDeals } from 'src/logic-functions/utils/close-expired-deals.util';
 import { createDiscountCode } from 'src/logic-functions/utils/discount-code.util';
 import { loadEligibilityPlan } from 'src/logic-functions/utils/eligibility.util';
+import { changeCampaignContacts } from 'src/logic-functions/utils/campaign-contacts.util';
 import { freezeAgent } from 'src/logic-functions/utils/freeze-agent.util';
 import { markIncomesPaid } from 'src/logic-functions/utils/income-paid.util';
 import { logCall, type LogCallInput } from 'src/logic-functions/utils/log-call.util';
@@ -248,8 +249,8 @@ const ensureCampaigns = async (context: SeedContext, agents: AgentActor[], codes
     ).map(({ id }) => id);
 
   const linkCampaign = async (campaignId: string, contactIds: string[], codeIds: string[]) => {
-    for (const contactId of contactIds) {
-      await createRecord(context.client, 'CampaignContact', { campaignId, contactId });
+    if (contactIds.length > 0) {
+      await changeCampaignContacts(context.client, { campaignId, mode: 'ADD', personIds: contactIds });
     }
 
     for (const { agentId } of agents) {

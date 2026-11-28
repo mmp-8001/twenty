@@ -424,7 +424,7 @@ const runBulk = async (
       const auditId = await createAudit(
         context.client,
         {
-          name: `${action === 'TRANSFER' ? 'Transfer' : 'Release'} · ${personDisplayName(person.name)}`,
+          name: `${action === 'TRANSFER' ? 'انتقال' : 'آزادسازی'} · ${personDisplayName(person.name)}`,
           action,
           actor: caller,
           reason,

@@ -3,6 +3,7 @@ import { isDefined } from 'twenty-sdk/utils';
 
 import { DAY_MS } from 'src/constants/time.constant';
 import { FROZEN_PLAN_PROGRESS } from 'src/utils/deal-clock.util';
+import { formatJalaliTehranDateTime } from 'src/utils/jalali.util';
 import {
   FULL_ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
   SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
@@ -79,7 +80,7 @@ const executeFreeze: AuditExecutor = async (context, audit) => {
     const freezePeriodId =
       existing?.id ??
       (await createRecord(client, 'FreezePeriod', {
-        name: `${agent.name} · ${startedAt.slice(0, 10)}`,
+        name: `${agent.name} · ${formatJalaliTehranDateTime(new Date(startedAt)).slice(0, 10)}`,
         agentId,
         startedAt,
         startedById: audit.actorId,
@@ -244,7 +245,7 @@ export const freezeAgent = async (
 
   const auditId = await createAudit(
     context.client,
-    { name: `Freeze · ${agent.name}`, action: 'FREEZE', actor: caller, effectiveAt: now, links: { subjectAgentId: agent.agentId } },
+    { name: `مسدودسازی · ${agent.name}`, action: 'FREEZE', actor: caller, effectiveAt: now, links: { subjectAgentId: agent.agentId } },
     'IN_PROGRESS',
   );
   const outcome = await runAudit(context, await loadAudit(context.client, auditId), executeFreeze);
@@ -269,7 +270,7 @@ export const unfreezeAgent = async (
   const auditId = await createAudit(
     context.client,
     {
-      name: `Unfreeze · ${agent.name}`,
+      name: `رفع مسدودی · ${agent.name}`,
       action: 'UNFREEZE',
       actor: caller,
       effectiveAt: now,
