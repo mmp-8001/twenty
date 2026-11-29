@@ -83,6 +83,7 @@ export const clockOfDeal = (deal: DealRow): DealClock => ({
 export const dealClockFields = (clock: DealClock, currentSlot: number | null) => ({
   dealStage: clock.stage,
   firstAnsweredCallAt: clock.firstAnsweredCallAt?.toISOString() ?? null,
+  frozenMs: clock.frozenMs,
   deadlineAt: clock.deadlineAt.toISOString(),
   ...Object.fromEntries(SLOT_FIELD_NAMES.map((name, index) => [name, clock.slots[index]])),
   ...(isDefined(currentSlot) ? { currentSlot } : {}),

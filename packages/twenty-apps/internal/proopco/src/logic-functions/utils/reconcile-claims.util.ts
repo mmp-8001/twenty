@@ -31,6 +31,8 @@ export const reconcileClaims = async (
     },
     { ownerId: true },
     SWEEPER_BATCH_SIZE,
+    // An orphan is a claim that just died, so it sits among the newest; older Awaiting contacts all have deals.
+    [{ ownedSince: 'DescNullsLast' }],
   );
 
   if (stale.length === 0) {

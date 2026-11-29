@@ -22,7 +22,7 @@ export const processPendingInbox = async (
     client,
     'platformEventInboxes',
     {
-      status: { in: ['RECEIVED', 'WAITING_FOR_CONTACT', 'FAILED'] },
+      status: { in: ['RECEIVED', 'FAILED'] },
       attempts: { lt: MAX_ATTEMPTS },
       eventType: { in: HANDLED_EVENT_TYPES },
     },

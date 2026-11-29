@@ -17,6 +17,7 @@ export const listRecords = async <TNode>(
   filter: Record<string, unknown>,
   selection: Record<string, unknown>,
   limit = Number.POSITIVE_INFINITY,
+  orderBy?: Record<string, 'AscNullsFirst' | 'AscNullsLast' | 'DescNullsFirst' | 'DescNullsLast'>[],
 ): Promise<TNode[]> => {
   const nodes: TNode[] = [];
   let after: string | undefined;
@@ -27,6 +28,7 @@ export const listRecords = async <TNode>(
         __args: {
           filter,
           first: Math.min(PAGE_SIZE, limit - nodes.length),
+          ...(orderBy ? { orderBy } : {}),
           ...(after ? { after } : {}),
         },
         edges: { node: { id: true, ...selection } },

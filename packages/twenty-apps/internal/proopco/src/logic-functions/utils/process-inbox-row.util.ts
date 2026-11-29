@@ -4,16 +4,14 @@ import {
   type PlatformEventType,
 } from 'src/constants/platform-events.constant';
 import { upsertContact } from 'src/logic-functions/utils/contact-upserted.util';
-import {
-  loadEligibilityPlan,
-  recomputeContactEligibility,
-} from 'src/logic-functions/utils/eligibility.util';
 import { processAccountLastLost } from 'src/logic-functions/utils/process-last-lost.util';
 import { processPurchase } from 'src/logic-functions/utils/process-purchase.util';
 import { type PlatformEvent } from 'src/logic-functions/utils/parse-platform-envelope.util';
 import { isRateLimitError } from 'src/logic-functions/utils/rate-limit-error.util';
 import {
+  countRecords,
   updateRecord,
+  updateRecordsWhere,
   type RecordsClient,
 } from 'src/logic-functions/utils/records.util';
 
@@ -25,18 +23,22 @@ export type InboxRow = {
 
 export type EventOutcome = 'processed' | 'waiting' | 'needsReview';
 
+// Waiting rows are not polled: the contact's own upsert puts them back in the queue.
+const requeueWaitingEvents = (client: RecordsClient, platformUserId: unknown) =>
+  updateRecordsWhere(
+    client,
+    'PlatformEventInboxes',
+    { and: [{ status: { eq: 'WAITING_FOR_CONTACT' } }, { platformUserId: { eq: platformUserId } }] },
+    { status: 'RECEIVED' },
+  );
+
 type EventHandler = (client: RecordsClient, event: PlatformEvent, now: Date) => Promise<EventOutcome>;
 
 // Types without a handler stay Received; the sweeper skips them.
 const EVENT_HANDLERS: Partial<Record<PlatformEventType, EventHandler>> = {
   'contact.upserted': async (client, event) => {
-    const personId = await upsertContact(client, event);
-
-    await recomputeContactEligibility(
-      client,
-      await loadEligibilityPlan(client),
-      personId,
-    );
+    await upsertContact(client, event);
+    await requeueWaitingEvents(client, event.data.platformUserId);
 
     return 'processed';
   },
@@ -74,6 +76,14 @@ export const processInboxRow = async (
             needsReview: outcome === 'needsReview',
           },
     );
+
+    // The contact may have landed, and requeued nothing, between the handler's lookup and the write above.
+    if (
+      outcome === 'waiting' &&
+      (await countRecords(client, 'people', { platformUserId: { eq: row.payload.data.platformUserId } })) > 0
+    ) {
+      await updateRecord(client, 'PlatformEventInbox', row.id, { status: 'RECEIVED' });
+    }
   } catch (error) {
     // Rate limiting is the API's backpressure, not a bad event: retry without spending an attempt.
     const attempts = isRateLimitError(error) ? row.attempts : row.attempts + 1;

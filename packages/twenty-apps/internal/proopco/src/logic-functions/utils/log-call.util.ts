@@ -28,6 +28,7 @@ import {
   type PlatformClient,
 } from 'src/logic-functions/utils/platform-client.util';
 import {
+  countRecords,
   createRecord,
   listRecords,
   updateRecordsWhere,
@@ -268,7 +269,12 @@ const replaySavedCall = async (client: RecordsClient, actor: AgentActor, saved: 
     1,
   );
 
-  if (!isDefined(person)) {
+  // A later call already wrote the deal and contact; replaying this one would roll them back.
+  const newerCalls = await countRecords(client, 'calls', {
+    and: [{ contactId: { eq: saved.contactId } }, { calledAt: { gt: saved.calledAt } }],
+  });
+
+  if (!isDefined(person) || newerCalls > 0) {
     return;
   }
 

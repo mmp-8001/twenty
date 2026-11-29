@@ -33,24 +33,35 @@ const readDate = (data: Record<string, unknown>, key: string) => {
   return new Date(value).toISOString();
 };
 
-const readNumber = (data: Record<string, unknown>, key: string) => {
+const readCount = (data: Record<string, unknown>, key: string) => {
   const value = data[key];
 
-  if (!isNumber(value) || !Number.isFinite(value)) {
-    throw new Error(`${key} must be a number`);
+  if (!isNumber(value) || !Number.isInteger(value) || value < 0) {
+    throw new Error(`${key} must be a whole number of 0 or more`);
   }
 
   return value;
 };
 
 export const readMoney = (data: Record<string, unknown>, key: string) => {
-  const value = Number(data[key]);
+  const raw = data[key];
+  const value = isNonEmptyString(raw) || isNumber(raw) ? Number(raw) : Number.NaN;
 
-  if (!Number.isFinite(value)) {
-    throw new Error(`${key} must be a decimal string`);
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`${key} must be a decimal string of 0 or more`);
   }
 
   return Math.round(value * 100) / 100;
+};
+
+const readRequiredDate = (data: Record<string, unknown>, key: string) => {
+  const value = readDate(data, key);
+
+  if (value === null) {
+    throw new Error(`${key} is required`);
+  }
+
+  return value;
 };
 
 const readBoolean = (data: Record<string, unknown>, key: string) => {
@@ -100,20 +111,20 @@ export const buildPersonFields = (data: Record<string, unknown>) => {
     },
     emails: { primaryEmail: readString(data, 'email') ?? '' },
     phones: toPhones(readString(data, 'phone')),
-    platformUpdatedAt: readDate(data, 'updatedAt'),
+    platformUpdatedAt: readRequiredDate(data, 'updatedAt'),
     signupAt: readDate(data, 'signupAt'),
     hasPhone: readBoolean(data, 'hasPhone'),
     country: readString(data, 'country'),
     registrationSource: readEnum(data, 'registrationSource', REGISTRATION_SOURCES),
     kycStatus: readEnum(data, 'kycStatus', KYC_STATUSES),
     birthDate: readString(data, 'birthDate'),
-    activeAccountCount: readNumber(data, 'activeAccountCount'),
-    purchaseCount: readNumber(data, 'purchaseCount'),
+    activeAccountCount: readCount(data, 'activeAccountCount'),
+    purchaseCount: readCount(data, 'purchaseCount'),
     lastPurchaseAt: readDate(data, 'lastPurchaseAt'),
     totalPaidUsdt: readMoney(data, 'totalPaidUsdt'),
     currentStage: readEnum(data, 'currentStage', CURRENT_STAGES),
     lastChallengeFailedAt: readDate(data, 'lastChallengeFailedAt'),
-    failedChallengeCount: readNumber(data, 'failedChallengeCount'),
+    failedChallengeCount: readCount(data, 'failedChallengeCount'),
     hasProfitWithdrawal: readBoolean(data, 'hasProfitWithdrawal'),
     isReferred: readBoolean(data, 'isReferred'),
   };

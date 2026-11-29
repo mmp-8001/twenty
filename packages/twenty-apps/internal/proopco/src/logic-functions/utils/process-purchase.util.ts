@@ -50,7 +50,7 @@ const loadContact = async (client: RecordsClient, platformUserId: string) =>
     )
   )[0] ?? null;
 
-// A purchase at or after the open deal's deadline never wins it; the sweeper closes the deal.
+// Only a purchase inside the open deal's [openedAt, deadlineAt) wins it; one arriving late from before the deal never does.
 const attribute = async (
   client: RecordsClient,
   contact: PurchaseContact,
@@ -59,7 +59,7 @@ const attribute = async (
   const deal = await loadOpenDeal(client, contact.id);
 
   if (isDefined(deal)) {
-    if (occurredAt >= new Date(deal.deadlineAt)) {
+    if (occurredAt < new Date(deal.openedAt) || occurredAt >= new Date(deal.deadlineAt)) {
       return { kind: 'NONE' };
     }
 

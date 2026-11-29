@@ -57,6 +57,15 @@ describe('applyCall', () => {
     expect([slotNumber, completedSlot]).toEqual([1, 1]);
   });
 
+  it('does not count a freeze from before the first answered call again', () => {
+    const frozenBefore = { ...awaiting, frozenMs: 10 * DAY_MS, deadlineAt: at(17) };
+    const { clock } = applyCall(frozenBefore, { now: at(12), answered: true });
+
+    expect(clock.frozenMs).toBe(0);
+    expect(clock.deadlineAt).toEqual(at(42));
+    expect(applyCall(clock, { now: at(13, 1), answered: true }).completedSlot).toBe(2);
+  });
+
   it('keeps an unanswered awaiting call out of the slots', () => {
     const { clock, slotNumber } = applyCall(awaiting, { now: at(2), answered: false });
 

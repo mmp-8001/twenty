@@ -15,6 +15,7 @@ import {
   recomputeContactEligibility,
   type EligibilityPlan,
 } from 'src/logic-functions/utils/eligibility.util';
+import { loadSettings } from 'src/logic-functions/utils/load-settings.util';
 import { recountOwnedContacts } from 'src/logic-functions/utils/recount-owned-contacts.util';
 import {
   createRecord,
@@ -126,19 +127,13 @@ const claimRebuy = async (
     throw new Refusal(409, 'NO_OPEN_DEAL', 'This contact has no open rebuy deal.');
   }
 
-  const [settings] = await listRecords<{ rebuyFollowUpDays: number }>(
-    client,
-    'proopcoSettingsRecords',
-    {},
-    { rebuyFollowUpDays: true },
-    1,
-  );
-  const deadlineAt = new Date(
-    now.getTime() + (settings?.rebuyFollowUpDays ?? 30) * DAY_MS + (deal.frozenMs ?? 0),
-  );
+  const { rebuyFollowUpDays } = await loadSettings(client);
+  const deadlineAt = new Date(now.getTime() + rebuyFollowUpDays * DAY_MS);
+  // Freezes during the rebuy window already moved its deadline; the follow-up starts fresh from now.
   const clock: DealClock = {
     ...clockOfDeal(deal),
     stage: 'IN_FOLLOW_UP',
+    frozenMs: 0,
     deadlineAt,
   };
   const moved = await updateRecordsWhere(

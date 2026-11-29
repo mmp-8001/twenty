@@ -7,7 +7,6 @@ import { runSweeper } from 'src/logic-functions/platform-event-sweeper';
 import { handlePlatformEvents } from 'src/logic-functions/platform-events-route';
 import { signPlatformBody } from 'src/logic-functions/utils/platform-signature.util';
 import {
-  createRecord,
   listRecords,
   updateRecord,
 } from 'src/logic-functions/utils/records.util';
@@ -239,21 +238,29 @@ describe('handler under a controlled clock', () => {
 });
 
 describe('sweeper', () => {
-  it('retries a Waiting row once its contact data is processable', async () => {
-    const event = contactEvent(newUserId(), '2026-11-14T06:30:00.000Z');
-    await createRecord(client, 'PlatformEventInbox', {
-      eventId: event.eventId,
-      eventType: event.type,
-      platformUserId: event.data.platformUserId,
-      occurredAt: event.occurredAt,
-      payload: event,
-      status: 'WAITING_FOR_CONTACT',
-    });
+  it('leaves a Waiting row alone until its contact arrives, then processes it', async () => {
+    const userId = newUserId();
+    const lost = {
+      eventId: randomUUID(),
+      type: 'account.last_lost',
+      schemaVersion: '1.0',
+      occurredAt: '2026-11-14T06:00:00.000Z',
+      data: { platformUserId: userId },
+    };
+
+    usedEventIds.push(lost.eventId);
+    await callHandler(sign([lost]));
+    await runSweeper(new Date(), client);
+
+    expect((await inboxRows([lost.eventId]))[0]).toMatchObject({ status: 'WAITING_FOR_CONTACT', attempts: 0 });
+
+    await callHandler(sign([contactEvent(userId, '2026-11-14T06:30:00.000Z')]));
+
+    expect((await inboxRows([lost.eventId]))[0]).toMatchObject({ status: 'RECEIVED' });
 
     await runSweeper(new Date(), client);
 
-    expect((await inboxRows([event.eventId]))[0]).toMatchObject({ status: 'PROCESSED' });
-    expect(await findPerson(event.data.platformUserId)).toBeDefined();
+    expect((await inboxRows([lost.eventId]))[0]).toMatchObject({ status: 'PROCESSED' });
   });
 
   it('leaves a Failed row for review after 5 attempts and stops retrying it', async () => {

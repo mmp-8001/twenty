@@ -50,6 +50,13 @@ describe('buildPersonFields', () => {
   it('rejects an unknown enum value', () => {
     expect(() => buildPersonFields({ ...snapshot, kycStatus: 'maybe' })).toThrow('kycStatus');
   });
+
+  it('rejects a missing updatedAt, negative money and fractional counts', () => {
+    expect(() => buildPersonFields({ ...snapshot, updatedAt: null })).toThrow('updatedAt');
+    expect(() => buildPersonFields({ ...snapshot, totalPaidUsdt: '-1.00' })).toThrow('totalPaidUsdt');
+    expect(() => buildPersonFields({ ...snapshot, totalPaidUsdt: null })).toThrow('totalPaidUsdt');
+    expect(() => buildPersonFields({ ...snapshot, purchaseCount: 1.5 })).toThrow('purchaseCount');
+  });
 });
 
 describe('isStaleSnapshot', () => {

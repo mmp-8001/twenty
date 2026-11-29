@@ -122,6 +122,22 @@ const assertDealUnchanged = async (client: RecordsClient, deal: DealSnapshot | n
   }
 };
 
+const closedByThisTransfer = async (client: RecordsClient, dealId: string, effectiveAt: string) => {
+  const [closed] = await listRecords<{ closeReason: string | null; closeDate: string | null }>(
+    client,
+    'opportunities',
+    { id: { eq: dealId } },
+    { closeReason: true, closeDate: true },
+    1,
+  );
+
+  return (
+    closed?.closeReason === 'TRANSFERRED' &&
+    isDefined(closed.closeDate) &&
+    new Date(closed.closeDate).getTime() === new Date(effectiveAt).getTime()
+  );
+};
+
 const personStillOwnedBy = async (client: RecordsClient, personId: string, agentId: string | null) => {
   const [person] = await listRecords<{ ownerId: string | null }>(
     client,
@@ -144,6 +160,22 @@ const executeTransfer: AuditExecutor = async ({ client }, audit) => {
 
   await assertDealUnchanged(client, deal);
 
+  const ownedByEither =
+    (await personStillOwnedBy(client, personId, fromAgentId)) || (await personStillOwnedBy(client, personId, toAgentId));
+
+  if (!ownedByEither) {
+    throw new AuditAbort('The contact is no longer owned by the source agent.');
+  }
+
+  // The deal closes before the contact moves: if the sweeper expired it first, nothing has moved yet and the transfer stops.
+  if (deal !== null) {
+    const closed = await closeOldDeal(client, deal, 'TRANSFERRED', audit.effectiveAt);
+
+    if (closed.length === 0 && !(await closedByThisTransfer(client, deal.id, audit.effectiveAt))) {
+      throw new AuditAbort('The deal closed before the transfer.');
+    }
+  }
+
   const moved = await updateRecordsWhere(
     client,
     'People',
@@ -156,8 +188,6 @@ const executeTransfer: AuditExecutor = async ({ client }, audit) => {
   }
 
   if (deal !== null) {
-    await closeOldDeal(client, deal, 'TRANSFERRED', audit.effectiveAt);
-
     if (!isDefined(audit.newDealId)) {
       const deadlineAt = new Date(new Date(deal.deadlineAt).getTime() + shiftMs);
       const frozenMs = (deal.frozenMs ?? 0) + shiftMs;

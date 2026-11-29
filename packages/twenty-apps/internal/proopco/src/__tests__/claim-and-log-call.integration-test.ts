@@ -1264,6 +1264,25 @@ describe('purchases', () => {
     expect(await purchasesOf(personId)).toMatchObject([{ creditedAgentId: null }]);
   });
 
+  it('never credits an open deal with a purchase made before it opened', async () => {
+    const scene = await setUpScene([memberIdOf(PHIL)]);
+    const personId = await claimedContact(scene);
+    const opened = await openDealOf(personId);
+
+    await answered(scene, personId, at(opened, 1));
+
+    const event = platformEvent('purchase.settled', new Date(new Date(opened.openedAt).getTime() - HOUR_MS), {
+      purchaseId: `p_${randomUUID()}`,
+      platformUserId: await platformUserIdOf(personId),
+      amountUsdt: '80.00',
+      codeUsed: null,
+    });
+
+    expect(await processPurchase(client, event, new Date())).toBe('processed');
+    expect((await openDealOf(personId)).dealStage).toBe('IN_FOLLOW_UP');
+    expect(await purchasesOf(personId)).toMatchObject([{ creditedAgentId: null, dealId: null }]);
+  });
+
   it('waits for an unknown contact', async () => {
     const event = platformEvent('purchase.settled', new Date(), {
       purchaseId: `p_${randomUUID()}`,

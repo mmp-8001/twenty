@@ -72,13 +72,15 @@ export const applyCall = (
   if (answered && clock.firstAnsweredCallAt === null) {
     const isAwaiting = clock.stage === 'AWAITING_FIRST_CALL';
 
+    // Freezes before this call are already in the old deadline; the plan anchors on now, so they must not count again.
     return {
       clock: {
         ...clock,
         stage: 'IN_FOLLOW_UP',
         firstAnsweredCallAt: now,
+        frozenMs: 0,
         deadlineAt: isAwaiting
-          ? new Date(now.getTime() + FOLLOW_UP_DAYS * DAY_MS + clock.frozenMs)
+          ? new Date(now.getTime() + FOLLOW_UP_DAYS * DAY_MS)
           : clock.deadlineAt,
         slots: ['DONE', 'PENDING', 'PENDING', 'PENDING', 'PENDING'],
       },
