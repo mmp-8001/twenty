@@ -19,7 +19,7 @@ const StyledContainer = styled.div`
 
 const StyledLinkContainer = styled.div`
   flex: 1;
-  margin-right: ${themeCssVariables.spacing[2]};
+  margin-inline-end: ${themeCssVariables.spacing[2]};
 `;
 
 const parseHandles = (value: string): string[] =>
@@ -127,6 +127,7 @@ export const SettingsAccountsBlocklistInput = ({
             control={control}
             render={({ field: { value, onChange }, fieldState: { error } }) => (
               <SettingsTextInput
+                dir="ltr"
                 instanceId="settings-accounts-blocklist-input"
                 placeholder={t`eddy@gmail.com, @apple.com`}
                 value={value}

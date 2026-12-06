@@ -25,7 +25,7 @@ type EventRowDateProps = {
 };
 
 export const EventRowDate = ({ happensAt }: EventRowDateProps) => {
-  const { dateFormat, timeFormat, timeZone } = useDateTimeFormat();
+  const { dateFormat, timeFormat, timeZone, calendar } = useDateTimeFormat();
   const { localeCatalog } = useAtomStateValue(dateLocaleState);
 
   const instanceId = useId();
@@ -45,13 +45,14 @@ export const EventRowDate = ({ happensAt }: EventRowDateProps) => {
     dateFormat,
     timeFormat,
     localeCatalog,
+    calendar,
   });
 
   return (
     <Tooltip
       content={exactHappensAt}
       delay={TooltipDelay.mediumDelay}
-      side="left"
+      side="inline-start"
     >
       <StyledEventRowDate id={dateElementId} tabIndex={0}>
         {relativeHappensAt}

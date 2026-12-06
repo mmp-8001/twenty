@@ -7,17 +7,33 @@ export type EventGroup<TEvent = TimelineActivity> = {
   items: TEvent[];
 };
 
+type JalaliGrouping = { calendar: 'persian'; timeZone: string };
+
+const jalaliMonthOf = (date: Date, timeZone: string) => {
+  const parts = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', {
+    year: 'numeric',
+    month: 'numeric',
+    timeZone,
+  }).formatToParts(date);
+  const valueOf = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+
+  return { year: valueOf('year'), month: valueOf('month') - 1 };
+};
+
 export const groupEventsByMonth = <
   TEvent extends Pick<TimelineActivity, 'happensAt'>,
 >(
   events: TEvent[],
+  jalaliGrouping?: JalaliGrouping,
 ) => {
   const activityGroups: EventGroup<TEvent>[] = [];
 
   for (const event of events) {
     const date = new Date(event.happensAt);
-    const month = date.getMonth();
-    const year = date.getFullYear();
+    const { year, month } = isDefined(jalaliGrouping)
+      ? jalaliMonthOf(date, jalaliGrouping.timeZone)
+      : { year: date.getFullYear(), month: date.getMonth() };
 
     const matchingGroup = activityGroups.find(
       (group) => group.year === year && group.month === month,

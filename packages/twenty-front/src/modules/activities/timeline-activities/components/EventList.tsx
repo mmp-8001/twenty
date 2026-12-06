@@ -11,6 +11,9 @@ import { keepTimelineActivitiesOfSelectedTypes } from '@/activities/timeline-act
 import { type ActivityTargetableObject } from '@/activities/types/ActivityTargetableEntity';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
+import { useDateTimeFormat } from '@/localization/hooks/useDateTimeFormat';
+import { getLatinDigitsLocale } from '@/localization/utils/getLatinDigitsLocale';
+import { WorkspaceMemberCalendarEnum } from '~/generated-metadata/graphql';
 import { useLingui } from '@lingui/react/macro';
 
 import { themeCssVariables } from 'twenty-ui/theme';
@@ -57,7 +60,16 @@ export const EventList = ({ events, targetableObject }: EventListProps) => {
     timelineActivityTypeMaps,
   );
 
-  const groupedEvents = groupEventsByMonth(filteredEvents);
+  const { calendar, timeZone } = useDateTimeFormat();
+  const jalaliGrouping =
+    calendar === WorkspaceMemberCalendarEnum.JALALI
+      ? ({ calendar: 'persian', timeZone } as const)
+      : undefined;
+  const monthFormat = new Intl.DateTimeFormat(getLatinDigitsLocale(), {
+    month: 'long',
+    ...jalaliGrouping,
+  });
+  const groupedEvents = groupEventsByMonth(filteredEvents, jalaliGrouping);
 
   if (groupedEvents.length === 0) {
     return (
@@ -79,9 +91,7 @@ export const EventList = ({ events, targetableObject }: EventListProps) => {
           mainObjectMetadataItem={mainObjectMetadataItem}
           key={group.year.toString() + group.month}
           group={group}
-          month={new Date(group.items[0].happensAt).toLocaleString('default', {
-            month: 'long',
-          })}
+          month={monthFormat.format(new Date(group.items[0].happensAt))}
           year={
             index === 0 || group.year !== groupedEvents[index - 1].year
               ? group.year

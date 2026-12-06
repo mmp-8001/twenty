@@ -85,7 +85,7 @@ export const SettingPublicDomainRowDropdownMenu = ({
           </LightIconButton>
         }
       />
-      <DropdownContent side="right" align="start">
+      <DropdownContent side="inline-end" align="start">
         <Dropdown.Section>
           {publicDomain.isValidated && !isPrimary && (
             <Dropdown.ActionItem

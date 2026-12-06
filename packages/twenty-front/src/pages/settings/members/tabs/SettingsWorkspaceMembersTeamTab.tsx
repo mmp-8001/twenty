@@ -55,7 +55,7 @@ const StyledTableContainer = styled.div<{ hasMoreRows?: boolean }>`
 const StyledIconWrapper = styled.div`
   align-items: center;
   display: flex;
-  margin-right: ${themeCssVariables.spacing[2]};
+  margin-inline-end: ${themeCssVariables.spacing[2]};
 `;
 
 const StyledTextContainerWithEllipsis = styled.div`
@@ -285,7 +285,10 @@ export const SettingsWorkspaceMembersTeamTab = () => {
                     <TableCell align="right">
                       <StyledChevronWrapper>
                         {currentWorkspaceMember?.id !== workspaceMember.id && (
-                          <IconChevronRight size={theme.icon.size.sm} />
+                          <IconChevronRight
+                            className="rtl-mirror"
+                            size={theme.icon.size.sm}
+                          />
                         )}
                       </StyledChevronWrapper>
                     </TableCell>

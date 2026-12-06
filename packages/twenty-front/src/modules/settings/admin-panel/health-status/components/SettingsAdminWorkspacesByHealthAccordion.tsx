@@ -18,7 +18,7 @@ const StyledAccordionHeader = styled(Card.Content)`
   font-weight: ${themeCssVariables.font.weight.medium};
   justify-content: space-between;
   padding: ${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[4]};
-  text-align: left;
+  text-align: start;
 `;
 
 const StyledAccordionContent = styled.div`
@@ -69,7 +69,7 @@ export const SettingsAdminWorkspacesByHealthAccordion = ({
           {isExpanded ? (
             <IconChevronDown size={16} />
           ) : (
-            <IconChevronRight size={16} />
+            <IconChevronRight className="rtl-mirror" size={16} />
           )}
         </StyledAccordionHeader>
         <Collapsible.Panel dimension="height">

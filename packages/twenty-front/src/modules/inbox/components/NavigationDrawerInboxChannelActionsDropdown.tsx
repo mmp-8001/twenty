@@ -46,7 +46,7 @@ export const NavigationDrawerInboxChannelActionsDropdown = ({
           </LightIconButton>
         }
       />
-      <DropdownContent side="right" align="start">
+      <DropdownContent side="inline-end" align="start">
         <Dropdown.Section>
           <Dropdown.ActionItem startIcon={<IconEdit />} onClick={onRename}>
             {t`Rename`}

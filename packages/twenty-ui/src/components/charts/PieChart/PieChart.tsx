@@ -172,6 +172,7 @@ export const PieChart = ({
             value={legend.highlightedId}
           >
             <div
+              dir="ltr"
               ref={plotRef}
               className={rootStyles.plotArea}
               data-clickable-target={

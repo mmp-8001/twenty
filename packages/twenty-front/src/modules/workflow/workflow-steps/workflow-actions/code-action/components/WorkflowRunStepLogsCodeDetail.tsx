@@ -40,12 +40,14 @@ const StyledStackTrace = styled.pre`
   background: ${themeCssVariables.background.tertiary};
   border-radius: ${themeCssVariables.border.radius.xs};
   color: ${themeCssVariables.font.color.tertiary};
+  direction: ltr;
   font-family: ${MONOSPACE_FONT_FAMILY};
   font-size: ${themeCssVariables.font.size.xs};
   margin: 0;
   max-height: 240px;
   overflow: auto;
   padding: ${themeCssVariables.spacing[2]};
+  text-align: left;
   white-space: pre-wrap;
   word-break: break-word;
 `;

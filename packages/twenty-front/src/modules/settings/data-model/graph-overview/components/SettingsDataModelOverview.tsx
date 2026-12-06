@@ -66,7 +66,7 @@ const StyledContainer = styled.div`
 `;
 
 const StyledCloseButton = styled.div`
-  left: ${themeCssVariables.spacing[3]};
+  inset-inline-start: ${themeCssVariables.spacing[3]};
   position: absolute;
   top: ${themeCssVariables.spacing[3]};
   z-index: 5;
@@ -202,6 +202,7 @@ export const SettingsDataModelOverview = () => {
       />
       <SettingsDataModelOverviewRelationMarkers />
       <ReactFlow
+        dir="ltr"
         fitView
         nodes={nodes}
         edges={edges}

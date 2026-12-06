@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro';
+
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 
 export const getRelationTargetFieldLabel = ({
@@ -7,4 +9,4 @@ export const getRelationTargetFieldLabel = ({
   sourceFieldMetadataItem: Pick<FieldMetadataItem, 'label'>;
   relationTargetFieldMetadataItem: Pick<FieldMetadataItem, 'label'>;
 }) =>
-  `${sourceFieldMetadataItem.label} → ${relationTargetFieldMetadataItem.label}`;
+  t`${sourceFieldMetadataItem.label} → ${relationTargetFieldMetadataItem.label}`;

@@ -40,7 +40,7 @@ const StyledContainer = styled.div`
 
 const StyledLinkContainer = styled.div`
   flex: 1;
-  margin-right: ${themeCssVariables.spacing[2]};
+  margin-inline-end: ${themeCssVariables.spacing[2]};
 `;
 
 const StyledButtonCopy = styled.div`
@@ -160,6 +160,7 @@ export const SettingsSsoSamlForm = () => {
           <StyledContainer>
             <StyledLinkContainer>
               <SettingsTextInput
+                dir="ltr"
                 instanceId="sso-saml-acs-url"
                 disabled={true}
                 label={t`ACS URL`}
@@ -180,6 +181,7 @@ export const SettingsSsoSamlForm = () => {
           <StyledContainer>
             <StyledLinkContainer>
               <SettingsTextInput
+                dir="ltr"
                 instanceId="sso-saml-entity-id"
                 disabled={true}
                 label={t`Entity ID`}

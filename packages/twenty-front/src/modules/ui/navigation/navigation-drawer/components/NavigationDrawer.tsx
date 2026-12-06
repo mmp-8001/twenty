@@ -5,6 +5,7 @@ import { useNavigationDrawerExpanded } from '@/ui/navigation/navigation-drawer/h
 import { isResizablePanelDraggingState } from '@/ui/layout/resizable-panel/states/isResizablePanelDraggingState';
 import { ResizeHandle } from 'twenty-ui/primitives/layout';
 import { useLingui } from '@lingui/react/macro';
+import { getLocaleTextDirection } from 'twenty-shared/translations';
 import { getUiZoom } from '@/ui/theme/utils/getUiZoom';
 import { NAVIGATION_DRAWER_COLLAPSED_WIDTH } from '@/ui/navigation/navigation-drawer/constants/NavigationDrawerCollapsedWidth';
 import { NAVIGATION_DRAWER_CONSTRAINTS } from '@/ui/navigation/navigation-drawer/constants/NavigationDrawerConstraints';
@@ -77,15 +78,15 @@ const StyledContent = styled.div<{ isExpanded: boolean }>`
   flex-direction: column;
   gap: ${themeCssVariables.spacing[2]};
   min-height: 0;
-  padding-left: ${({ isExpanded }) =>
+  padding-inline-start: ${({ isExpanded }) =>
     isExpanded
       ? themeCssVariables.spacing['1.5']
       : themeCssVariables.spacing[2]};
 
   @media (max-width: ${MOBILE_VIEWPORT}px) {
     gap: ${themeCssVariables.spacing[4]};
-    padding-left: ${themeCssVariables.spacing[2]};
-    padding-right: ${themeCssVariables.spacing[2]};
+    padding-inline-start: ${themeCssVariables.spacing[2]};
+    padding-inline-end: ${themeCssVariables.spacing[2]};
   }
 `;
 
@@ -94,7 +95,9 @@ export const NavigationDrawer = ({
   className,
   header,
 }: NavigationDrawerProps) => {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
+  const resizeHandleEdge =
+    getLocaleTextDirection(i18n.locale) === 'rtl' ? 'left' : 'right';
   const resizeHandleRef = useRef<HTMLDivElement>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
@@ -170,7 +173,7 @@ export const NavigationDrawer = ({
         {isNavigationDrawerExpanded && !isMobile && (
           <ResizeHandle
             ref={resizeHandleRef}
-            edge="right"
+            edge={resizeHandleEdge}
             min={NAVIGATION_DRAWER_CONSTRAINTS.min}
             max={NAVIGATION_DRAWER_CONSTRAINTS.max}
             value={liveWidth ?? navigationDrawerWidth}

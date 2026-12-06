@@ -16,7 +16,7 @@ const StyledContainer = styled.div`
 
 const StyledLinkContainer = styled.div`
   flex: 1;
-  margin-right: ${themeCssVariables.spacing[2]};
+  margin-inline-end: ${themeCssVariables.spacing[2]};
 `;
 
 type SettingsApplicationRegistrationRedirectURIsInputProps = {
@@ -78,6 +78,7 @@ export const SettingsApplicationRegistrationRedirectURIsInput = ({
             control={control}
             render={({ field: { value, onChange }, fieldState: { error } }) => (
               <SettingsTextInput
+                dir="ltr"
                 instanceId="settings-application-registration-redirect-uris-input"
                 placeholder={t`https://example.com/callback`}
                 value={value}

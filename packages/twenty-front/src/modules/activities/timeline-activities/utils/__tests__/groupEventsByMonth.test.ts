@@ -37,6 +37,22 @@ describe('groupEventsByMonth', () => {
     }
   });
 
+  it('groups by Jalali month in the member time zone', () => {
+    // 21 Nov 20:40 UTC is 1 Azar 1405 00:10 in Tehran, while 21 Nov 20:20 UTC is still 30 Aban.
+    const grouped = groupEventsByMonth(
+      [
+        { happensAt: '2026-11-21T20:40:00.000Z' },
+        { happensAt: '2026-11-21T20:20:00.000Z' },
+      ],
+      { calendar: 'persian', timeZone: 'Asia/Tehran' },
+    );
+
+    expect(grouped.map(({ year, month }) => [year, month])).toEqual([
+      [1405, 8],
+      [1405, 7],
+    ]);
+  });
+
   it('should sort groups by most recent first', () => {
     const grouped = groupEventsByMonth(mockedTimelineActivities);
 

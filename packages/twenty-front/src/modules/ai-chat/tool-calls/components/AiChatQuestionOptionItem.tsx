@@ -46,7 +46,7 @@ export const AiChatQuestionOptionItem = ({
           <Tooltip
             content={option.description}
             delay={TooltipDelay.shortDelay}
-            side="left"
+            side="inline-start"
           >
             <span onClick={(event) => event.stopPropagation()}>
               <LightIconButton

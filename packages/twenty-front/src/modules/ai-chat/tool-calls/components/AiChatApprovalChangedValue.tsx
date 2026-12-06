@@ -37,7 +37,7 @@ export const AiChatApprovalChangedValue = ({
           <VisuallyHidden>{t`Previous value:`}</VisuallyHidden>
           <StyledPreviousValue>{previousValue}</StyledPreviousValue>
           <StyledChangeIcon aria-hidden="true">
-            <IconArrowRight size={theme.icon.size.sm} />
+            <IconArrowRight className="rtl-mirror" size={theme.icon.size.sm} />
           </StyledChangeIcon>
           <VisuallyHidden>{t`Proposed value:`}</VisuallyHidden>
         </>

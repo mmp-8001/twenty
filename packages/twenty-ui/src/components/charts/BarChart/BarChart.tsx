@@ -152,6 +152,7 @@ export const BarChart = ({
       children: (
         <ChartLabelsContext.Provider value={labels}>
           <div
+            dir="ltr"
             ref={plotRef}
             className={styles.plotArea}
             data-clickable-target={

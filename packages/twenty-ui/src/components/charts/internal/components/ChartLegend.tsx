@@ -8,6 +8,7 @@ import { ChartLabelsContext } from '@ui/components/charts/internal/contexts/Char
 import { useElementSize } from '@ui/components/charts/internal/hooks/useElementSize';
 import { LightIconButton } from '@ui/components/input/LightIconButton/LightIconButton';
 import { IconChevronLeft, IconChevronRight } from '@ui/icon';
+import { useProvidedTextDirection } from '@ui/primitives/layout/DirectionProvider/internal/useProvidedTextDirection';
 import { OverflowingTextWithTooltip } from '@ui/primitives/typography/OverflowingTextWithTooltip/OverflowingTextWithTooltip';
 import { useTheme } from '@ui/theme';
 
@@ -37,6 +38,7 @@ export const ChartLegend = ({
   onHighlight,
 }: ChartLegendProps) => {
   const theme = useTheme();
+  const isRightToLeft = useProvidedTextDirection() === 'rtl';
   const { previousLabel, nextLabel } = useContext(ChartLabelsContext);
   const { ref: containerRef, width: containerWidth } =
     useElementSize<HTMLDivElement>();
@@ -77,7 +79,8 @@ export const ChartLegend = ({
     config: motionConfig,
   });
 
-  const slideOffset = availableWidth * pagination.direction;
+  const slideOffset =
+    availableWidth * pagination.direction * (isRightToLeft ? -1 : 1);
 
   const pageTransition = useTransition(safeCurrentPage, {
     initial: null,
@@ -115,7 +118,7 @@ export const ChartLegend = ({
                   emphasis="subtle"
                   aria-label={previousLabel}
                 >
-                  <IconChevronLeft />
+                  <IconChevronLeft className="rtl-mirror" />
                 </LightIconButton>
                 <span className={styles.pageIndicator}>
                   {safeCurrentPage + 1}/{totalPages}
@@ -131,7 +134,7 @@ export const ChartLegend = ({
                   disabled={safeCurrentPage === totalPages - 1}
                   aria-label={nextLabel}
                 >
-                  <IconChevronRight />
+                  <IconChevronRight className="rtl-mirror" />
                 </LightIconButton>
               </div>
             )}

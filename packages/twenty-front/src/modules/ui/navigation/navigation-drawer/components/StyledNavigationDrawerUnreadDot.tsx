@@ -8,8 +8,8 @@ export const StyledNavigationDrawerUnreadDot = styled.span`
   border-radius: 50%;
   corner-shape: round;
   height: 6px;
+  inset-inline-end: -2px;
   position: absolute;
-  right: -2px;
   top: -2px;
   width: 6px;
 `;

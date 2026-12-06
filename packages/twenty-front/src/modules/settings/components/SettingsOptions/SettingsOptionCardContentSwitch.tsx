@@ -31,7 +31,7 @@ const StyledSettingsCardTrailingContainer = styled.div`
   display: flex;
   flex-shrink: 0;
   gap: ${themeCssVariables.spacing[3]};
-  margin-left: auto;
+  margin-inline-start: auto;
 `;
 
 const StyledSettingsCardAdornmentContainer = styled.span`

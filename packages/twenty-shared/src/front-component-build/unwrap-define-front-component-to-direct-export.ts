@@ -11,6 +11,21 @@ const IDENTIFIER_COMPONENT_VALUE_PATTERN =
 
 const FRONT_COMPONENT_DEFINITION_NAME = '__frontComponentDefinition';
 
+const TWENTY_UI_IMPORT_PATTERN = /from\s*['"]twenty-ui\//;
+
+// twenty-ui reads direction from its own provider, not the DOM, so RTL locales need it at the root.
+// Only wrapped when the component already imports twenty-ui, so builds without it still resolve.
+const getDirectionWrapper = (sourceCode: string) =>
+  TWENTY_UI_IMPORT_PATTERN.test(sourceCode)
+    ? {
+        imports:
+          `import { DirectionProvider as __DirectionProvider } from 'twenty-ui/primitives/layout';\n` +
+          `import { useTextDirection as __useTextDirection } from 'twenty-sdk/front-component';\n`,
+        render: (element: string) =>
+          `__frontComponentJsx(__DirectionProvider, { direction: __useTextDirection(), children: ${element} })`,
+      }
+    : { imports: '', render: (element: string) => element };
+
 export const unwrapDefineFrontComponentToDirectExport = (
   sourceCode: string,
 ): string => {
@@ -41,8 +56,11 @@ export const unwrapDefineFrontComponentToDirectExport = (
     );
   }
 
+  const directionWrapper = getDirectionWrapper(sourceCode);
+
   return (
     `import { createRoot as __createRoot } from 'react-dom/client';\n` +
+    directionWrapper.imports +
     `import { useEffect as __useEffect } from 'react';\n` +
     `import { jsx as __frontComponentJsx } from 'react/jsx-runtime';\n` +
     transformedSource +
@@ -61,7 +79,7 @@ export const unwrapDefineFrontComponentToDirectExport = (
           __useEffect(() => {
             settle(resolve);
           }, []);
-          return __frontComponentJsx(${FRONT_COMPONENT_DEFINITION_NAME}.component, __props);
+          return ${directionWrapper.render(`__frontComponentJsx(${FRONT_COMPONENT_DEFINITION_NAME}.component, __props)`)};
         }
         try {
           __createRoot(__container, { onUncaughtError(error) {

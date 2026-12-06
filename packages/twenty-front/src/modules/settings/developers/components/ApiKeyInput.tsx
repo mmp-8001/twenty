@@ -13,7 +13,7 @@ const StyledContainer = styled.div`
 
 const StyledLinkContainer = styled.div`
   flex: 1;
-  margin-right: ${themeCssVariables.spacing[2]};
+  margin-inline-end: ${themeCssVariables.spacing[2]};
 `;
 
 type ApiKeyInputProps = { apiKey: string };
@@ -25,6 +25,7 @@ export const ApiKeyInput = ({ apiKey }: ApiKeyInputProps) => {
     <StyledContainer>
       <StyledLinkContainer>
         <SettingsTextInput
+          dir="ltr"
           instanceId="api-key-display"
           value={apiKey}
           fullWidth

@@ -55,7 +55,7 @@ const StyledContainer = styled.div`
 const StyledChipContainer = styled.div`
   align-items: center;
   display: flex;
-  margin-left: ${themeCssVariables.spacing[2]};
+  margin-inline-start: ${themeCssVariables.spacing[2]};
   min-width: 0;
 `;
 

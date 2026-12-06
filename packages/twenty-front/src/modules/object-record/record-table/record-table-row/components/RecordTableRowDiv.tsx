@@ -26,10 +26,13 @@ const StyledTr = styled.div<{
       &:nth-of-type(2) {
         box-shadow: inset 1px 0 0 ${themeCssVariables.border.color.medium};
       }
+      &:nth-of-type(2):dir(rtl) {
+        box-shadow: inset -1px 0 0 ${themeCssVariables.border.color.medium};
+      }
       &:last-of-type {
-        border-radius: 0 ${themeCssVariables.border.radius.sm}
-          ${themeCssVariables.border.radius.sm} 0;
-        border-right: 1px solid ${themeCssVariables.border.color.medium};
+        border-end-end-radius: ${themeCssVariables.border.radius.sm};
+        border-inline-end: 1px solid ${themeCssVariables.border.color.medium};
+        border-start-end-radius: ${themeCssVariables.border.radius.sm};
       }
     }
   }

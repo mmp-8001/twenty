@@ -250,6 +250,7 @@ export const LineChart = ({
             value={legend.highlightedId}
           >
             <div
+              dir="ltr"
               ref={plotRef}
               className={styles.plotArea}
               onMouseLeave={hideTooltip.schedule}

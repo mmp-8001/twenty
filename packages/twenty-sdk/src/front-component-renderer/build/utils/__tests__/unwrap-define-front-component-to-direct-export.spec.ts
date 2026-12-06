@@ -169,6 +169,28 @@ describe('unwrapDefineFrontComponentToDirectExport', () => {
     expect(output).not.toContain('defineSettingsFrontComponent');
   });
 
+  it('wraps a twenty-ui component in the locale direction provider', () => {
+    const output = unwrapDefineFrontComponentToDirectExport(
+      `import { Button } from 'twenty-ui/primitives/input';\n${IDENTIFIER_COMPONENT_SOURCE}`,
+    );
+
+    expect(output).toContain(
+      "import { DirectionProvider as __DirectionProvider } from 'twenty-ui/primitives/layout';",
+    );
+    expect(output).toContain(
+      '__frontComponentJsx(__DirectionProvider, { direction: __useTextDirection(), children: __frontComponentJsx(__frontComponentDefinition.component, __props) })',
+    );
+  });
+
+  it('does not import twenty-ui for a component that does not use it', () => {
+    const output = unwrapDefineFrontComponentToDirectExport(
+      IDENTIFIER_COMPONENT_SOURCE,
+    );
+
+    expect(output).not.toContain('twenty-ui');
+    expect(output).not.toContain('__DirectionProvider');
+  });
+
   it('leaves a source without a defineFrontComponent default export untouched', () => {
     const source = `import { useEffect } from 'react';
 
