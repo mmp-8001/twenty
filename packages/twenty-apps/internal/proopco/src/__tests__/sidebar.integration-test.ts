@@ -1,6 +1,5 @@
-import { CoreApiClient } from 'twenty-client-sdk/core';
 import { MetadataApiClient } from 'twenty-client-sdk/metadata';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
@@ -27,11 +26,12 @@ import {
   SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
+import {
+  type ConditionalEvaluationNode,
+  evaluateConditionalEvaluationNode,
+} from 'twenty-shared/conditional-evaluation';
 
-import { listMembers } from './fixtures';
-import { assignRole, listRoles, signInAs } from './user-session';
-
-const PHIL = 'phil.schiler@apple.dev';
+import { metadataRequest } from './metadata-request';
 
 const REPORT = [REPORT_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER];
 const AGENT = [
@@ -68,78 +68,69 @@ const ADMIN = [
 
 const APP_LABELS = new Set([...AGENT, ...SUPERVISOR, ...ADMIN]);
 
-let philMemberId = '';
-let previousRoleId = '';
-let roleIdByIdentifier = new Map<string, string>();
-let universalIdentifierById = new Map<string, string>();
+type SidebarItem = {
+  label: string;
+  conditionalAvailability: ConditionalEvaluationNode | null;
+};
 
-const sidebarOf = async (token: string) => {
-  const response = await fetch(`${process.env.TWENTY_API_URL}/metadata`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      query: '{ navigationMenuItems { viewId pageLayoutId } }',
-    }),
-  });
-  const { data } = (await response.json()) as {
-    data: {
-      navigationMenuItems: {
-        viewId: string | null;
-        pageLayoutId: string | null;
-      }[];
-    };
-  };
+let appSidebarItems: SidebarItem[] = [];
 
-  return data.navigationMenuItems
-    .map(
-      ({ viewId, pageLayoutId }) =>
-        universalIdentifierById.get(viewId ?? pageLayoutId ?? '') ?? '',
+// The server returns every item; the front hides those whose rule fails for the caller's role.
+const sidebarAs = (roleUniversalIdentifier: string) =>
+  appSidebarItems
+    .filter(({ conditionalAvailability }) =>
+      evaluateConditionalEvaluationNode({
+        node: conditionalAvailability,
+        context: {
+          currentRole: { universalIdentifier: roleUniversalIdentifier },
+        },
+      }),
     )
-    .filter((label) => APP_LABELS.has(label))
+    .map(({ label }) => label)
     .sort();
-};
-
-const sidebarAs = async (roleUniversalIdentifier: string) => {
-  await assignRole(
-    philMemberId,
-    roleIdByIdentifier.get(roleUniversalIdentifier)!,
-  );
-
-  return sidebarOf(await signInAs(PHIL));
-};
 
 beforeAll(async () => {
-  const roles = await listRoles();
   const { getViews, getPageLayouts } = await new MetadataApiClient().query({
     getViews: { id: true, universalIdentifier: true },
     getPageLayouts: { id: true, universalIdentifier: true },
   });
-
-  philMemberId = (await listMembers(new CoreApiClient())).find(
-    ({ userEmail }) => userEmail === PHIL,
-  )!.id;
-  previousRoleId = roles.find((role) =>
-    role.workspaceMembers.some(({ id }) => id === philMemberId),
-  )!.id;
-  roleIdByIdentifier = new Map(
-    roles.map(({ id, universalIdentifier }) => [universalIdentifier, id]),
-  );
-  universalIdentifierById = new Map(
+  const universalIdentifierById = new Map(
     [...getViews, ...getPageLayouts].map(({ id, universalIdentifier }) => [
       id,
       universalIdentifier as string,
     ]),
   );
-});
+  const { navigationMenuItems } = await metadataRequest<{
+    navigationMenuItems: {
+      viewId: string | null;
+      pageLayoutId: string | null;
+      conditionalAvailability: ConditionalEvaluationNode | null;
+    }[];
+  }>('{ navigationMenuItems { viewId pageLayoutId conditionalAvailability } }');
 
-afterAll(async () => {
-  await assignRole(philMemberId, previousRoleId);
+  appSidebarItems = navigationMenuItems
+    .map(({ viewId, pageLayoutId, conditionalAvailability }) => ({
+      label: universalIdentifierById.get(viewId ?? pageLayoutId ?? '') ?? '',
+      conditionalAvailability,
+    }))
+    .filter(({ label }) => APP_LABELS.has(label));
 });
 
 describe('sidebar by role', () => {
+  it('applies the rules, since the front only reads them with the feature flag on', async () => {
+    const { currentUser } = await metadataRequest<{
+      currentUser: {
+        currentWorkspace: { featureFlags: { key: string; value: boolean }[] };
+      };
+    }>('{ currentUser { currentWorkspace { featureFlags { key value } } } }');
+
+    expect(
+      currentUser.currentWorkspace.featureFlags.find(
+        ({ key }) => key === 'IS_WIDGET_CONDITIONAL_AVAILABILITY_ENABLED',
+      )?.value,
+    ).toBe(true);
+  });
+
   it.each([
     ['Agent', AGENT_ROLE_UNIVERSAL_IDENTIFIER, AGENT],
     ['Supervisor', SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER, SUPERVISOR],
@@ -149,10 +140,8 @@ describe('sidebar by role', () => {
     ['Deactivated', DEACTIVATED_ROLE_UNIVERSAL_IDENTIFIER, []],
   ])(
     'shows the %s their items only',
-    async (_name, roleUniversalIdentifier, expected) => {
-      expect(await sidebarAs(roleUniversalIdentifier)).toEqual(
-        [...expected].sort(),
-      );
+    (_name, roleUniversalIdentifier, expected) => {
+      expect(sidebarAs(roleUniversalIdentifier)).toEqual([...expected].sort());
     },
   );
 });
