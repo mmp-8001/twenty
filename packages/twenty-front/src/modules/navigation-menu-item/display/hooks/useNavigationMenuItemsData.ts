@@ -37,7 +37,8 @@ export const useNavigationMenuItemsData = (): NavigationMenuItemsData => {
 
   const workspaceNavigationMenuItemsFromState =
     filterNavigationMenuItemsByVisibilityRule({
-      navigationMenuItems: filterWorkspaceNavigationMenuItems(navigationMenuItems),
+      navigationMenuItems:
+        filterWorkspaceNavigationMenuItems(navigationMenuItems),
       context: {
         ...currentUserContext,
         device: isMobile ? 'MOBILE' : 'DESKTOP',

@@ -18,5 +18,7 @@ export default defineNavigationMenuItem({
   type: NavigationMenuItemType.PAGE_LAYOUT,
   pageLayoutUniversalIdentifier:
     OPERATIONAL_PANEL_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER,
-  conditionalAvailability: visibleToRoles([SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER]),
+  conditionalAvailability: visibleToRoles([
+    SUPERVISOR_ROLE_UNIVERSAL_IDENTIFIER,
+  ]),
 });
