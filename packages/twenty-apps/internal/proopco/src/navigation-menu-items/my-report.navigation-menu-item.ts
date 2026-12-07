@@ -8,6 +8,7 @@ import {
   MY_REPORT_NAV_UNIVERSAL_IDENTIFIER,
   REPORT_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { visibleToRoles } from 'src/utils/visible-to-roles.util';
 
 export default defineNavigationMenuItem({
   universalIdentifier: MY_REPORT_NAV_UNIVERSAL_IDENTIFIER,
@@ -16,5 +17,5 @@ export default defineNavigationMenuItem({
   position: -18,
   type: NavigationMenuItemType.PAGE_LAYOUT,
   pageLayoutUniversalIdentifier: REPORT_PAGE_LAYOUT_UNIVERSAL_IDENTIFIER,
-  visibleToRoleUniversalIdentifiers: [AGENT_ROLE_UNIVERSAL_IDENTIFIER],
+  conditionalAvailability: visibleToRoles([AGENT_ROLE_UNIVERSAL_IDENTIFIER]),
 });

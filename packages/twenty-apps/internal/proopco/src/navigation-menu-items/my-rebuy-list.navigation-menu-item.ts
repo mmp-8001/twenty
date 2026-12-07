@@ -8,11 +8,12 @@ import {
   MY_REBUY_LIST_NAV_UNIVERSAL_IDENTIFIER,
   MY_REBUY_LIST_VIEW_UNIVERSAL_IDENTIFIER,
 } from 'src/constants/universal-identifiers';
+import { visibleToRoles } from 'src/utils/visible-to-roles.util';
 
 export default defineNavigationMenuItem({
   universalIdentifier: MY_REBUY_LIST_NAV_UNIVERSAL_IDENTIFIER,
   position: -4,
   type: NavigationMenuItemType.VIEW,
   viewUniversalIdentifier: MY_REBUY_LIST_VIEW_UNIVERSAL_IDENTIFIER,
-  visibleToRoleUniversalIdentifiers: [AGENT_ROLE_UNIVERSAL_IDENTIFIER],
+  conditionalAvailability: visibleToRoles([AGENT_ROLE_UNIVERSAL_IDENTIFIER]),
 });

@@ -16,17 +16,15 @@ Proopco's users work in Persian. Upstream sets the page direction from the local
 
 See [ADR-0005](0005-jalali-calendar-as-private-core-patch.md).
 
-- The workspace member `calendar` field (server entity, DTO, standard field, `2-66` workspace upgrade command) and the `calendar` field in the generated front GraphQL.
+- The workspace member `calendar` field (server entity, DTO, standard field, `2-69` workspace upgrade command) and the `calendar` field in the generated front GraphQL.
 - The Jalali date picker in `twenty-ui`, plus Jalali formatting and the Calendar setting in `twenty-front`.
 - The record timeline groups by Jalali month for Jalali members and names months in the app locale, not the browser's.
 
-## Role-scoped sidebar items
+## Sidebar visibility rules on the front
 
-Proopco shows each role only the sidebar items it uses.
+Proopco shows each role only the sidebar items it uses, through upstream's `navigationMenuItem.conditionalAvailability` (#32500). Upstream stores and validates the rule but its sidebar doesn't apply it yet.
 
-- `navigationMenuItem.visibleToRoleUniversalIdentifiers` (entity, manifest type, `2-66` instance upgrade command). It is filtered on read and on live events, matching the caller's own role and ignoring system side-effect role targets.
-- It hides links but doesn't restrict access. Callers without a user, such as API keys, see every item. Data is protected by roles and row rules.
-- Upstream upgrade builders in `2-61/` and `2-64/` set it to `null`, because entities must declare every field (`Required<NavigationMenuItemEntity>`).
+- `navigationMenuItemFragment` fetches `conditionalAvailability`, and `useNavigationMenuItemsData` filters workspace items with `filterNavigationMenuItemsByVisibilityRule`. Delete both once upstream's sidebar applies the rule.
 
 ## Right-to-left in front components
 
